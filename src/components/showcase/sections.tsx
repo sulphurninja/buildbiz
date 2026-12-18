@@ -253,15 +253,22 @@ export function SxBrands({ tone = "plain", id = "brands" }: Omit<Common, "cta">)
     <SxSection id={id} tone={tone}>
       <SxHeading title={brands.title} lead={brands.lead} />
       <div className="relative mt-10 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
-        <div className="marquee-track flex w-max animate-marquee items-center [animation-duration:35s]">
-          {[...brands.names, ...brands.names].map((b, i) => (
-            <span key={`${b}-${i}`} className="sx-font shrink-0 px-7 text-[28px] font-extrabold tracking-tight text-(--sx-ink)/45 sm:px-10 sm:text-[34px]">
-              {b}
+        <div className="marquee-track flex w-max animate-marquee items-center [animation-duration:40s]">
+          {[...brands.logos, ...brands.logos].map((b, i) => (
+            <span key={`${b.name}-${i}`} className="flex h-16 shrink-0 items-center px-7 sm:h-20 sm:px-10" aria-hidden={i >= brands.logos.length || undefined}>
+              <Image
+                src={b.src}
+                alt={i < brands.logos.length ? b.name : ""}
+                width={160}
+                height={56}
+                unoptimized
+                className="h-9 w-auto max-w-[150px] object-contain sm:h-11 sm:max-w-[170px]"
+              />
             </span>
           ))}
         </div>
       </div>
-      <p className="mt-6 text-center text-[12px] text-(--sx-muted)">Company names shown for illustration of industry AI adoption. Not affiliated with BuildBiz AI.</p>
+      
     </SxSection>
   );
 }

@@ -146,5 +146,19 @@ export const eventVideos: { src: string; poster: string; caption: string }[] = [
 export const brands = {
   title: "Top Brands Adopting AI In Their Business",
   lead: "AI is changing every industry, from startups to global brands. Every system you build here is a shortcut past months of trial and error.",
-  names: ["Google", "Microsoft", "Infosys", "Tata", "Airtel", "Reliance", "Flipkart", "Zomato", "HDFC Bank", "Adobe", "Cisco", "Swiggy"],
+  /** Official logos (from Wikimedia Commons / Wikipedia), stored in /public/brands. */
+  logos: [
+    { name: "Google", src: "/brands/google.svg" },
+    { name: "Microsoft", src: "/brands/microsoft.svg" },
+    { name: "Infosys", src: "/brands/infosys.svg" },
+    { name: "Tata", src: "/brands/tata.svg" },
+    { name: "Airtel", src: "/brands/airtel.svg" },
+    { name: "Reliance Industries", src: "/brands/reliance.svg" },
+    { name: "Flipkart", src: "/brands/flipkart.png" },
+    { name: "Zomato", src: "/brands/zomato.svg" },
+    { name: "HDFC Bank", src: "/brands/hdfc.svg" },
+    { name: "Adobe", src: "/brands/adobe.svg" },
+    { name: "Cisco", src: "/brands/cisco.svg" },
+    { name: "Swiggy", src: "/brands/swiggy.svg" },
+  ],
 } as const;
