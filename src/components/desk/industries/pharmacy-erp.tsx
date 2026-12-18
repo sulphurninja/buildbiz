@@ -262,7 +262,7 @@ function DayBook({ entries, setEntries }: { entries: Entry[]; setEntries: React.
         <Stat label="On khata today" value={inr(by("Khata"))} hint="regulars, pay monthly" icon={NotebookPen} tone="warn" />
       </div>
 
-      <Panel live title={`Day book · ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}`} sub="Every bill in the order it was made. Click a line for the bill." action={<Segmented size="sm" options={["All", "Cash", "UPI", "Card", "Khata"] as const} value={mode} onChange={setMode} />}>
+      <Panel live title="Day book · Today" sub="Every bill in the order it was made. Click a line for the bill." action={<Segmented size="sm" options={["All", "Cash", "UPI", "Card", "Khata"] as const} value={mode} onChange={setMode} />}>
         <div className="desk-scroll -mx-5 overflow-x-auto px-5">
           <table className="w-full min-w-[720px] border-collapse text-[13.5px]" style={{ backgroundImage: "repeating-linear-gradient(180deg, transparent 0 39px, var(--d-line) 39px 40px)" }}>
             <thead>
