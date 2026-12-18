@@ -3,11 +3,13 @@
 /**
  * BuildBiz HQ design system.
  *
- * Surfaces: cream paper, warm-white panels, hairline warm borders, 16px radius.
- * Type: serif (Newsreader) for page and panel titles, Inter for UI, JetBrains Mono for figures.
+ * Surfaces: soft neutral page, white panels, hairline borders, 14px radius.
+ * Type: Inter everywhere. Semibold, tight-tracked titles; tabular figures for numbers.
  * Colour: ink for text, wine (accent) for primary actions and focus, gold for AI and highlights,
  *         green/amber/red only for state. Never colour for decoration.
- * Labels: small caps, tracked, muted ("QUICK ACCESS"), used to name every section.
+ * Words: plain English a new hire understands on day one. No codes (P0, UAT, MTD, CPL, ROAS) in
+ *        the UI; use the helpers below (priorityLabel, buildStageLabel, plain) to turn data into words.
+ * Labels: sentence case ("Quick access"), not small caps.
  * AI: anything an agent produced carries the gold spark mark so people know where it came from.
  *
  * Modules should build from these plus the shared widgets in ../desk (ui, charts, data).
@@ -27,24 +29,29 @@ export type { Tone } from "../desk/types";
 export function SectionLabel({ children, className, action }: { children: React.ReactNode; className?: string; action?: React.ReactNode }) {
   return (
     <div className={cn("mb-3 flex items-center justify-between gap-3", className)}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-d-mute">{children}</p>
+      <p className="text-[13px] font-semibold tracking-[-0.005em] text-d-ink">{children}</p>
       {action}
     </div>
   );
 }
 
-export function PageHeader({ kicker, title, sub, actions, icon: Icon }: { kicker?: string; title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode; icon?: LucideIcon }) {
+/**
+ * Page title block. `kicker` is accepted for compatibility but no longer shown:
+ * the sidebar already says where you are, so the title stands alone.
+ */
+export function PageHeader({ title, sub, actions, icon: Icon }: { kicker?: string; title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode; icon?: LucideIcon }) {
   return (
     <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        {kicker && (
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-d-accent">
-            {Icon && <Icon className="h-3.5 w-3.5" strokeWidth={2} />}
-            {kicker}
-          </p>
+      <div className="flex min-w-0 items-start gap-3.5">
+        {Icon && (
+          <span className="mt-1 hidden h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-d-line bg-d-panel text-d-accent shadow-[0_1px_2px_rgba(20,15,10,0.05)] sm:flex">
+            <Icon className="h-5 w-5" strokeWidth={1.8} />
+          </span>
         )}
-        <h1 className="mt-1.5 font-serif text-[34px] font-medium leading-[1.05] tracking-[-0.01em] sm:text-[40px]">{title}</h1>
-        {sub && <p className="mt-2 max-w-[720px] text-[14.5px] leading-relaxed text-d-mute">{sub}</p>}
+        <div className="min-w-0">
+          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.022em] sm:text-[30px]">{title}</h1>
+          {sub && <p className="mt-1.5 max-w-[680px] text-[14.5px] leading-relaxed text-d-mute">{sub}</p>}
+        </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -137,11 +144,11 @@ export function Metric({
   const Tag = onClick ? "button" : "div";
   return (
     <Tag type={onClick ? "button" : undefined} onClick={onClick} className={cn("desk-card min-w-0 px-4 py-3.5 text-left", onClick && "transition-transform hover:-translate-y-0.5", className)}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-d-mute">{label}</p>
+      <p className="text-[12.5px] font-medium text-d-mute">{label}</p>
       <p className="mt-1.5 flex items-baseline gap-2">
-        <span className="tnum font-serif text-[30px] font-medium leading-none tracking-tight">{value}</span>
+        <span className="tnum text-[26px] font-semibold leading-none tracking-[-0.025em]">{value}</span>
         {delta && (
-          <span className="font-mono text-[11.5px] font-semibold" style={{ color: isGood ? "var(--d-ok)" : "var(--d-late)" }}>
+          <span className="tnum rounded-full px-1.5 py-0.5 text-[11.5px] font-semibold" style={{ color: isGood ? "var(--d-ok)" : "var(--d-late)", background: `color-mix(in oklab, ${isGood ? "var(--d-ok)" : "var(--d-late)"} 10%, transparent)` }}>
             {delta}
           </span>
         )}
@@ -156,4 +163,51 @@ export function rupees(v: number) {
   if (Math.abs(v) >= 1e5) return `₹${(v / 1e5).toFixed(1).replace(/\.0$/, "")} L`;
   if (Math.abs(v) >= 1e3) return `₹${(v / 1e3).toFixed(1).replace(/\.0$/, "")}k`;
   return `₹${v.toLocaleString("en-IN")}`;
+}
+
+/* ---------------- Plain-language helpers ----------------
+ * Data keeps its short codes; the screen shows words.
+ */
+
+/** P0–P3 → words people use. */
+export const priorityLabel: Record<"P0" | "P1" | "P2" | "P3", string> = { P0: "Urgent", P1: "High", P2: "Normal", P3: "Low" };
+
+/** Client-build stages → plain words. */
+export const buildStageLabel: Record<string, string> = {
+  Discovery: "Understanding needs",
+  Blueprint: "Planning",
+  Build: "Building",
+  UAT: "Client testing",
+  "Go-live": "Launching",
+  Live: "Live",
+};
+
+/** Jargon → plain English, for headings, labels and AI text. Use `plain("CPL")` or read it as a glossary. */
+export const glossary = {
+  MTD: "This month",
+  CPL: "Cost per lead",
+  ROAS: "Return on ad spend",
+  UAT: "Client testing",
+  NPS: "Satisfaction score",
+  pipeline: "Deals in progress",
+  weighted: "Likely value",
+  forecast: "Expected by month end",
+  collections: "Payments due",
+  "show-up": "Attendance",
+} as const;
+
+export function plain(term: keyof typeof glossary) {
+  return glossary[term];
+}
+
+/**
+ * A term with a short explanation on hover/focus, for the few words we can't avoid.
+ * <Explain tip="Money earned back for every ₹1 spent on ads">Ad return</Explain>
+ */
+export function Explain({ children, tip }: { children: React.ReactNode; tip: string }) {
+  return (
+    <span tabIndex={0} title={tip} className="cursor-help underline decoration-d-mute/40 decoration-dotted underline-offset-[3px] outline-none focus-visible:decoration-d-accent">
+      {children}
+    </span>
+  );
 }

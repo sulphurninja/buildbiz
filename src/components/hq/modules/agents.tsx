@@ -74,9 +74,9 @@ type Agent = {
 const AGENTS: Agent[] = [
   {
     id: "qualifier",
-    name: "Lead Qualifier",
+    name: "Lead Scorer",
     icon: Filter,
-    job: "Scores every inbound lead 0–100 and routes it to the right advisor",
+    job: "Scores every new lead out of 100 and sends it to the right salesperson",
     owner: "imran",
     schedule: "On every new lead",
     schedules: ["On every new lead", "Every 15 min", "Hourly"],
@@ -85,7 +85,7 @@ const AGENTS: Agent[] = [
     hoursMonth: 46,
     success: 96,
     trend: [88, 96, 102, 91, 110, 98, 121, 134, 129, 186, 240, 151, 138, 142],
-    steps: ["Pulling 12 new leads from Meta and the workshop form", "Enriching with GST and company size", "Scoring against 1,900 past closes", "Routing 4 hot leads to Sneha and Rohan", "Posting summary to Imran's queue"],
+    steps: ["Pulling 12 new leads from Meta and the workshop form", "Adding GST and company size", "Comparing with 1,900 past sales", "Sending 4 hot leads to Sneha and Rohan", "Posting a summary for Imran"],
     triggers: [
       { label: "New Meta lead form", on: true },
       { label: "Workshop registration (₹51)", on: true },
@@ -93,17 +93,17 @@ const AGENTS: Agent[] = [
       { label: "WhatsApp first message", on: false },
     ],
     guardrails: [
-      { label: "Hot threshold", value: 80, unit: "score", min: 60, max: 95 },
-      { label: "Max leads per advisor per day", value: 25, unit: "leads", min: 10, max: 60 },
+      { label: "Score that counts as hot", value: 80, unit: "out of 100", min: 60, max: 95 },
+      { label: "Most leads per salesperson a day", value: 25, unit: "leads", min: 10, max: 60 },
     ],
-    escalations: ["Revenue band ₹25 Cr+ goes straight to Rohan", "Duplicate phone number: hold for Imran"],
+    escalations: ["Business with ₹25 Cr+ turnover: send straight to Rohan", "Same phone number twice: keep it for Imran to check"],
     tone: "Professional English",
     approval: false,
-    logPool: ["Scored Ramesh Agarwal (Ganesh Agencies, Nagpur) 87, routed to Sneha", "Scored Divya Reddy (Bright Minds Academy) 54, nurture track", "Flagged duplicate: +91 98xxxx4410 already with Arjun", "Scored Tarun Jain (Om Engineering, Rajkot) 91, routed to Rohan", "Enriched Kiran Saxena: ₹10-25 Cr, 64 employees"],
+    logPool: ["Scored Ramesh Agarwal (Ganesh Agencies, Nagpur) 87, routed to Sneha", "Scored Divya Reddy (Bright Minds Academy) 54, added to slow follow-up", "Flagged duplicate: +91 98xxxx4410 already with Arjun", "Scored Tarun Jain (Om Engineering, Rajkot) 91, routed to Rohan", "Added details for Kiran Saxena: ₹10-25 Cr, 64 employees"],
   },
   {
     id: "nudger",
-    name: "Follow-up Nudger",
+    name: "Follow-up Reminder",
     icon: MessageCircle,
     job: "Sends WhatsApp follow-ups to leads and attendees who went quiet",
     owner: "rohan",
@@ -114,7 +114,7 @@ const AGENTS: Agent[] = [
     hoursMonth: 61,
     success: 91,
     trend: [140, 160, 120, 180, 175, 90, 60, 210, 230, 320, 410, 260, 240, 214],
-    steps: ["Finding leads with no reply in 48 hours", "Writing personal nudges from call notes", "Checking quiet hours and opt-outs", "Sending 62 WhatsApp messages via Interakt", "Booking replies into advisors' calendars"],
+    steps: ["Finding leads with no reply in 48 hours", "Writing personal reminders from call notes", "Skipping late hours and people who opted out", "Sending 62 WhatsApp messages via Interakt", "Booking replies into advisors' calendars"],
     triggers: [
       { label: "No reply for 48 hours", on: true },
       { label: "Left workshop before the Q&A", on: true },
@@ -122,19 +122,19 @@ const AGENTS: Agent[] = [
       { label: "Missed booked consult", on: false },
     ],
     guardrails: [
-      { label: "Max nudges per lead per week", value: 3, unit: "msgs", min: 1, max: 6 },
-      { label: "Quiet hours start", value: 21, unit: ":00 IST", min: 18, max: 23 },
+      { label: "Most reminders per lead a week", value: 3, unit: "messages", min: 1, max: 6 },
+      { label: "No messages after", value: 21, unit: ":00 IST", min: 18, max: 23 },
     ],
-    escalations: ["Lead replies 'call me': create a P1 task for the owner", "Angry or unsubscribe reply: stop and alert Rohan"],
+    escalations: ["Lead replies 'call me': make a high-priority task for the owner", "Angry reply or asks to stop: stop and tell Rohan"],
     tone: "Warm Hinglish",
     approval: true,
-    logPool: ["Sent “Namaste Harish ji, EMI breakup bhej raha hoon…” to Harish Patel", "Neelam Gill replied “call me at 7” → task for Kavya", "Skipped 4 leads in quiet hours", "Sent Batch 14 replay link to 18 attendees who left early", "Pooja Desai opened the proposal twice; nudged with the payment link"],
+    logPool: ["Sent “Namaste Harish ji, EMI breakup bhej raha hoon…” to Harish Patel", "Neelam Gill replied “call me at 7” → task for Kavya", "Skipped 4 leads because it was too late", "Sent Batch 14 replay link to 18 attendees who left early", "Pooja Desai opened the proposal twice; sent a reminder with the payment link"],
   },
   {
     id: "operator",
-    name: "Morning Operator",
+    name: "Morning Check-in",
     icon: Sun,
-    job: "Reads every system at 8 AM and writes the founder's brief and the day's tasks",
+    job: "Checks every tool at 8 AM and writes the founder's summary and the day's tasks",
     owner: "amit",
     schedule: "Daily 8:00 AM",
     schedules: ["Daily 8:00 AM", "Daily 7:30 AM", "Weekdays 8:00 AM"],
@@ -143,23 +143,23 @@ const AGENTS: Agent[] = [
     hoursMonth: 18,
     success: 100,
     trend: [18, 21, 19, 24, 22, 0, 17, 23, 26, 31, 29, 20, 22, 23],
-    steps: ["Reading CRM, Razorpay, Meta Ads and the build tracker", "Comparing yesterday to targets", "Finding what slipped overnight", "Drafting tasks and owner nudges", "Writing the brief"],
+    steps: ["Reading the CRM, Razorpay, Meta Ads and client projects", "Comparing yesterday with targets", "Finding what slipped overnight", "Drafting tasks and reminders", "Writing the summary"],
     triggers: [
       { label: "Every morning at the scheduled time", on: true },
       { label: "After a workshop day ends", on: true },
       { label: "Revenue drops 30% day on day", on: false },
     ],
-    guardrails: [{ label: "Max tasks it can create", value: 12, unit: "tasks", min: 3, max: 25 }],
-    escalations: ["Any P0 blocker older than 2 days: message Amit directly"],
+    guardrails: [{ label: "Most tasks it can create", value: 12, unit: "tasks", min: 3, max: 25 }],
+    escalations: ["Urgent problem stuck for 2+ days: message Amit directly"],
     tone: "Crisp",
     approval: true,
-    logPool: ["Brief ready: ₹6.4 L collected yesterday, 3 things need you", "Drafted 6 tasks from overnight signals"],
+    logPool: ["Summary ready: ₹6.4 L collected yesterday, 3 things need you", "Drafted 6 tasks from overnight signals"],
   },
   {
     id: "ads",
-    name: "Ad Optimiser",
+    name: "Ad Watcher",
     icon: BarChart3,
-    job: "Watches Meta ad sets hourly; pauses losers, proposes scaling winners",
+    job: "Checks Meta ads every hour, pauses the weak ones and suggests more budget for the good ones",
     owner: "meera",
     schedule: "Hourly, 7 AM – 11 PM",
     schedules: ["Hourly, 7 AM – 11 PM", "Every 30 min", "Every 3 hours"],
@@ -168,26 +168,26 @@ const AGENTS: Agent[] = [
     hoursMonth: 22,
     success: 89,
     trend: [6, 8, 5, 9, 11, 7, 4, 10, 12, 15, 14, 8, 7, 9],
-    steps: ["Pulling spend and leads for 18 live ad sets", "Computing CPL and seat-to-sale rate", "Pausing 2 ad sets above ₹90 CPL", "Proposing +20% on the owner-story Reels set", "Posting changes to Meera"],
+    steps: ["Getting spend and leads for 18 live ad sets", "Working out cost per lead and seats sold", "Pausing 2 ad sets costing over ₹90 a lead", "Suggesting 20% more budget for the owner-story Reels", "Sending the changes to Meera"],
     triggers: [
-      { label: "CPL above ceiling for 3 hours", on: true },
-      { label: "Frequency above 3.5", on: true },
+      { label: "Cost per lead above the limit for 3 hours", on: true },
+      { label: "Same people see the ad 3.5+ times", on: true },
       { label: "Daily budget 90% spent before 6 PM", on: true },
     ],
     guardrails: [
-      { label: "CPL ceiling", value: 90, unit: "₹", min: 40, max: 150 },
-      { label: "Max budget increase per day", value: 20, unit: "%", min: 5, max: 50 },
+      { label: "Highest cost per lead allowed", value: 90, unit: "₹", min: 40, max: 150 },
+      { label: "Biggest budget increase a day", value: 20, unit: "%", min: 5, max: 50 },
     ],
-    escalations: ["Any budget increase: needs Meera's approval", "Account spend above ₹55k/day: alert Amit"],
+    escalations: ["Any budget increase: needs Meera's OK", "Spend above ₹55k a day: tell Amit"],
     tone: "Crisp",
     approval: true,
-    logPool: ["Paused “Lookalike 3% · Surat” at ₹112 CPL", "Owner-story Reels: CPL ₹37, frequency 2.1, healthy", "Proposed +20% on Reels 35–55 owners", "Rotated creative on “Can you take a holiday?” set"],
+    logPool: ["Paused “Lookalike 3% · Surat” at ₹112 a lead", "Owner-story Reels: ₹37 a lead, doing well", "Suggested 20% more budget for Reels 35–55 owners", "Swapped the ad image on “Can you take a holiday?”"],
   },
   {
     id: "summariser",
-    name: "Report Summariser",
+    name: "Report Summary",
     icon: ClipboardList,
-    job: "Reads every daily report and writes the team digest and blocker radar",
+    job: "Reads every daily report and writes the team summary and list of problems",
     owner: "aditya",
     schedule: "Daily 9:30 PM, Sunday digest",
     schedules: ["Daily 9:30 PM, Sunday digest", "Daily 11 PM", "Sunday only"],
@@ -196,22 +196,22 @@ const AGENTS: Agent[] = [
     hoursMonth: 14,
     success: 98,
     trend: [10, 11, 12, 11, 12, 0, 13, 12, 12, 12, 11, 12, 12, 12],
-    steps: ["Collecting 12 daily reports", "Clustering wins and blockers", "Spotting repeated blockers", "Writing the digest", "Sending to Amit and team leads"],
+    steps: ["Collecting 12 daily reports", "Grouping wins and problems", "Spotting problems that keep coming up", "Writing the summary", "Sending to Amit and team leads"],
     triggers: [
       { label: "Reports lock at 9 PM", on: true },
-      { label: "Sunday weekly digest", on: true },
+      { label: "Sunday weekly summary", on: true },
     ],
-    guardrails: [{ label: "Repeated blocker threshold", value: 3, unit: "mentions", min: 2, max: 8 }],
-    escalations: ["Same blocker 5+ times: create a P1 task"],
+    guardrails: [{ label: "Flag a problem after", value: 3, unit: "mentions", min: 2, max: 8 }],
+    escalations: ["Same problem 5+ times: make a high-priority task"],
     tone: "Professional English",
     approval: false,
-    logPool: ["“Razorpay EMI failures” now 19 mentions; flagged", "Digest sent: 87% filed, mood 3.4"],
+    logPool: ["“Razorpay EMI failures” now 19 mentions; flagged", "Summary sent: 87% filed, mood 3.4"],
   },
   {
     id: "payments",
     name: "Payment Reminder",
     icon: IndianRupee,
-    job: "Chases EMI instalments and build milestones on WhatsApp and email",
+    job: "Reminds people about EMIs and project payments on WhatsApp and email",
     owner: "sahil",
     schedule: "Daily 11 AM",
     schedules: ["Daily 11 AM", "Daily 10 AM and 4 PM", "Mon / Wed / Fri"],
@@ -220,17 +220,17 @@ const AGENTS: Agent[] = [
     hoursMonth: 27,
     success: 93,
     trend: [22, 30, 28, 35, 31, 0, 12, 33, 38, 41, 36, 30, 34, 37],
-    steps: ["Reading Razorpay and the invoice sheet", "Finding 37 dues within 3 days or overdue", "Writing reminders by relationship", "Holding 2 sensitive accounts for Sahil", "Sending and logging"],
+    steps: ["Reading Razorpay and the invoice sheet", "Finding 37 payments due in 3 days or late", "Writing each reminder to suit the client", "Holding 2 sensitive accounts for Sahil", "Sending and logging"],
     triggers: [
       { label: "EMI due in 3 days", on: true },
-      { label: "Milestone invoice overdue", on: true },
+      { label: "Project invoice is late", on: true },
       { label: "Failed auto-debit", on: true },
     ],
     guardrails: [
-      { label: "Auto-send below", value: 25000, unit: "₹", min: 5000, max: 100000 },
-      { label: "Max reminders per due", value: 3, unit: "msgs", min: 1, max: 5 },
+      { label: "Send without asking below", value: 25000, unit: "₹", min: 5000, max: 100000 },
+      { label: "Most reminders per payment", value: 3, unit: "messages", min: 1, max: 5 },
     ],
-    escalations: ["Overdue 15+ days: Sahil calls personally", "Client on a live build: copy the delivery lead"],
+    escalations: ["Late 15+ days: Sahil calls himself", "Client project in progress: copy the delivery lead"],
     tone: "Warm Hinglish",
     approval: true,
     logPool: ["Reminder sent: Payal Shetty, EMI 2 of 3 · ₹8,333", "Razorpay: auto-debit failed for Manoj Kulkarni, sent new link", "Paid after reminder: Gaurav Bhatt ₹24,999"],
@@ -239,7 +239,7 @@ const AGENTS: Agent[] = [
     id: "success",
     name: "Student Success",
     icon: GraduationCap,
-    job: "Spots students drifting (attendance, logins) and starts a rescue sequence",
+    job: "Spots students who are falling behind (missed classes, no logins) and checks in with them",
     owner: "priya",
     schedule: "Daily 7 PM",
     schedules: ["Daily 7 PM", "After every live session", "Daily 9 AM"],
@@ -248,23 +248,23 @@ const AGENTS: Agent[] = [
     hoursMonth: 19,
     success: 87,
     trend: [12, 14, 11, 18, 20, 6, 9, 22, 30, 41, 33, 24, 25, 26],
-    steps: ["Reading Zoom attendance and portal logins", "Scoring 140 students for drift", "Writing check-ins for 18 at risk", "Booking 1:1 slots on Priya's calendar", "Updating Student Search"],
+    steps: ["Reading Zoom attendance and portal logins", "Checking 140 students for warning signs", "Writing check-ins for 18 at risk", "Booking 1:1 slots on Priya's calendar", "Updating Students"],
     triggers: [
       { label: "Missed 2 live sessions", on: true },
       { label: "No portal login for 7 days", on: true },
       { label: "Blueprint not downloaded", on: false },
     ],
-    guardrails: [{ label: "Max rescues per day", value: 25, unit: "students", min: 5, max: 60 }],
-    escalations: ["Refund mention: hand to Neha immediately"],
+    guardrails: [{ label: "Most check-ins a day", value: 25, unit: "students", min: 5, max: 60 }],
+    escalations: ["Mentions a refund: hand to Neha right away"],
     tone: "Warm Hinglish",
     approval: false,
-    logPool: ["Check-in sent to Rekha Menon (missed day 2)", "Booked 1:1 for Sanjay Rathi with Priya, Thu 5 PM", "Deepak Goyal back online after nudge"],
+    logPool: ["Check-in sent to Rekha Menon (missed day 2)", "Booked 1:1 for Sanjay Rathi with Priya, Thu 5 PM", "Deepak Goyal back online after a reminder"],
   },
   {
     id: "calls",
     name: "Call Notes",
     icon: Mic,
-    job: "Transcribes advisor calls, writes the CRM note, next step and objection tags",
+    job: "Writes up every sales call: the CRM note, the next step and what worried the customer",
     owner: "rohan",
     schedule: "After every call",
     schedules: ["After every call", "Every 30 min batch"],
@@ -273,47 +273,47 @@ const AGENTS: Agent[] = [
     hoursMonth: 52,
     success: 95,
     trend: [90, 102, 88, 110, 120, 30, 40, 115, 130, 160, 170, 125, 121, 118],
-    steps: ["Fetching the last call recording", "Transcribing Hindi + English", "Extracting objections and next step", "Writing the CRM note", "Creating the follow-up task"],
+    steps: ["Fetching the last call recording", "Turning Hindi + English speech into text", "Picking out concerns and the next step", "Writing the CRM note", "Creating the follow-up task"],
     triggers: [
       { label: "Call longer than 2 minutes", on: true },
       { label: "Consult call ends", on: true },
     ],
-    guardrails: [{ label: "Min call length", value: 2, unit: "min", min: 1, max: 10 }],
-    escalations: ["Competitor mentioned: tag Rohan", "Price objection 3x in a call: suggest EMI script"],
+    guardrails: [{ label: "Shortest call to write up", value: 2, unit: "min", min: 1, max: 10 }],
+    escalations: ["Competitor mentioned: tag Rohan", "Price worry 3 times in a call: suggest the EMI script"],
     tone: "Professional English",
     approval: false,
-    logPool: ["Note written: Harish Patel, “wants partner on next call”, task for Sneha", "Objection tagged: price (EMI ask) on 6 calls today", "Transcribed 14-min consult with Sunita Bansal"],
+    logPool: ["Note written: Harish Patel, “wants partner on next call”, task for Sneha", "Price worry (asked about EMI) on 6 calls today", "Wrote up 14-min consult with Sunita Bansal"],
   },
 ];
 const agentById = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<AgentId, Agent>;
 
 type Approval = { id: string; agent: AgentId; title: string; detail: string; preview?: string; amount?: string; risk: "low" | "medium" | "high" };
 const SEED_APPROVALS: Approval[] = [
-  { id: "P1", agent: "payments", title: "Final reminder to Skyline Realty", detail: "Milestone 2 · ₹78,000 · 9 days overdue", preview: "Namaste Gokul ji, milestone 2 ka invoice (₹78,000) 9 din se pending hai. Payment link: rzp.io/l/sky-m2. Koi issue ho to bataiye, hum call kar lete hain.", amount: "₹78,000", risk: "medium" },
-  { id: "P2", agent: "ads", title: "Scale Reels · owners 35–55 by 20%", detail: "₹45,000 → ₹54,000/day · CPL ₹37 over 72 hours", amount: "+₹9,000/day", risk: "medium" },
+  { id: "P1", agent: "payments", title: "Final reminder to Skyline Realty", detail: "Project payment 2 · ₹78,000 · 9 days late", preview: "Namaste Gokul ji, milestone 2 ka invoice (₹78,000) 9 din se pending hai. Payment link: rzp.io/l/sky-m2. Koi issue ho to bataiye, hum call kar lete hain.", amount: "₹78,000", risk: "medium" },
+  { id: "P2", agent: "ads", title: "Scale Reels · owners 35–55 by 20%", detail: "₹45,000 → ₹54,000 a day · ₹37 a lead over 72 hours", amount: "+₹9,000/day", risk: "medium" },
   { id: "P3", agent: "nudger", title: "WhatsApp to Harish Patel", detail: "Accelerator EMI · proposal opened 3 times", preview: "Harish ji, aapne EMI ke baare mein poocha tha: ₹74,999 teen instalments mein, ₹24,999 se start. Sneha kal 11 baje call kar sakti hai?", risk: "low" },
-  { id: "P4", agent: "operator", title: "Create 6 tasks from today's brief", detail: "2 P0, 3 P1, 1 P2 · owners Sahil, Neha, Rohan, Meera", risk: "low" },
+  { id: "P4", agent: "operator", title: "Create 6 tasks from today's brief", detail: "2 urgent, 3 high, 1 normal · for Sahil, Neha, Rohan, Meera", risk: "low" },
   { id: "P5", agent: "payments", title: "Reminder batch: 11 Launchpad EMIs", detail: "All under ₹8,500 · due in 3 days", amount: "₹91,663", risk: "low" },
-  { id: "P6", agent: "ads", title: "Pause “Lookalike 3% · Surat”", detail: "CPL ₹112 for 5 hours, 0 seats sold", risk: "low" },
+  { id: "P6", agent: "ads", title: "Pause “Lookalike 3% · Surat”", detail: "₹112 a lead for 5 hours, 0 seats sold", risk: "low" },
   { id: "P7", agent: "nudger", title: "Batch 14 replay to 214 early leavers", detail: "Left before the Q&A on day 2", preview: "Kal ka Q&A miss ho gaya? Replay yahan hai, 48 ghante ke liye: bb.ai/b14. Dr. Amit ne 3 naye templates bhi share kiye hain.", risk: "low" },
-  { id: "P8", agent: "operator", title: "Message Sahil: GST filing 2 days overdue", detail: "Escalation rule: P0 blocker older than 2 days", risk: "medium" },
-  { id: "P9", agent: "payments", title: "Hold reminders for Spice Route", detail: "Build is blocked on our side; reminder could sour the relationship", risk: "high" },
+  { id: "P8", agent: "operator", title: "Message Sahil: GST filing 2 days late", detail: "Rule: urgent problem stuck for 2+ days", risk: "medium" },
+  { id: "P9", agent: "payments", title: "Hold reminders for Spice Route", detail: "Their project is stuck on our side; a reminder could upset them", risk: "high" },
 ];
 
 type Log = { id: string; at: string; agent: AgentId; text: string; tone?: Tone };
 const SEED_LOG: Log[] = [
   { id: "L1", at: "8:52 PM", agent: "calls", text: "Note written: Kavya × Neelam Gill, “call back at 7, wants Launchpad”", tone: "info" },
   { id: "L2", at: "8:47 PM", agent: "qualifier", text: "Scored 6 new Batch 15 registrations; 2 hot → Sneha", tone: "accent" },
-  { id: "L3", at: "8:31 PM", agent: "ads", text: "Paused “Broad · Tier 2 · Video 4” at ₹96 CPL", tone: "warn" },
-  { id: "L4", at: "7:58 PM", agent: "success", text: "Rescue sequence started for 18 students who missed day 2", tone: "info" },
-  { id: "L5", at: "7:12 PM", agent: "summariser", text: "6 of 12 daily reports in; nudge queued for Arjun, Kavya, Sahil", tone: "neutral" },
-  { id: "L6", at: "6:02 PM", agent: "nudger", text: "Evening run: 62 WhatsApp nudges sent, 11 replies, 4 consults booked", tone: "ok" },
+  { id: "L3", at: "8:31 PM", agent: "ads", text: "Paused “Broad · Tier 2 · Video 4” at ₹96 a lead", tone: "warn" },
+  { id: "L4", at: "7:58 PM", agent: "success", text: "Check-ins started for 18 students who missed day 2", tone: "info" },
+  { id: "L5", at: "7:12 PM", agent: "summariser", text: "6 of 12 daily reports in; reminder queued for Arjun, Kavya, Sahil", tone: "neutral" },
+  { id: "L6", at: "6:02 PM", agent: "nudger", text: "Evening round: 62 WhatsApp reminders sent, 11 replies, 4 consults booked", tone: "ok" },
   { id: "L7", at: "4:40 PM", agent: "payments", text: "Paid after reminder: Gaurav Bhatt, Launchpad ₹24,999", tone: "ok" },
   { id: "L8", at: "2:15 PM", agent: "calls", text: "Objection pattern: price/EMI on 6 of 14 consults today", tone: "warn" },
-  { id: "L9", at: "1:03 PM", agent: "nudger", text: "Midday run: 48 nudges, 7 replies", tone: "ok" },
+  { id: "L9", at: "1:03 PM", agent: "nudger", text: "Midday round: 48 reminders, 7 replies", tone: "ok" },
   { id: "L10", at: "11:00 AM", agent: "payments", text: "37 reminders sent; 2 held for Sahil (Spice Route, Skyline)", tone: "info" },
   { id: "L11", at: "9:40 AM", agent: "qualifier", text: "Scored 34 overnight Meta leads; 9 hot", tone: "accent" },
-  { id: "L12", at: "8:00 AM", agent: "operator", text: "Morning brief: ₹6.4 L collected, 3 decisions for Amit, 6 tasks drafted", tone: "accent" },
+  { id: "L12", at: "8:00 AM", agent: "operator", text: "Morning summary: ₹6.4 L collected, 3 decisions for Amit, 6 tasks drafted", tone: "accent" },
 ];
 
 // yesterday evening, so every agent has history in its run log
@@ -347,6 +347,7 @@ export default function AIAgents() {
   const [filter, setFilter] = React.useState<"all" | AgentId>("all");
   const [advice, setAdvice] = React.useState<Set<string>>(new Set());
   const [autoPay, setAutoPay] = React.useState(false);
+  const [side, setSide] = React.useState<"activity" | "time">("activity");
   const tick = React.useRef(0);
   const timers = React.useRef<number[]>([]);
   const liveRef = React.useRef(live);
@@ -388,7 +389,7 @@ export default function AIAgents() {
     const next = !live[id].running;
     setLive((cur) => ({ ...cur, [id]: { ...cur[id], running: next } }));
     addLog(id, next ? `Resumed by ${hq.me.first}` : `Paused by ${hq.me.first}`, next ? "ok" : "warn");
-    hq.log(`${next ? "resumed" : "paused"} the ${agentById[id].name} agent`, next ? "ok" : "warn");
+    hq.log(`${next ? "resumed" : "paused"} the ${agentById[id].name} AI assistant`, next ? "ok" : "warn");
     toast(`${agentById[id].name} ${next ? "running" : "paused"}`);
   }
 
@@ -396,7 +397,7 @@ export default function AIAgents() {
     if (id === "operator") {
       hq.runAgent("operator");
       setLive((cur) => ({ ...cur, operator: { ...cur.operator, runsToday: cur.operator.runsToday + 1 } }));
-      addLog("operator", `Manual run started by ${hq.me.first}`);
+      addLog("operator", `Started by ${hq.me.first}`);
       return;
     }
     const a = agentById[id];
@@ -407,9 +408,9 @@ export default function AIAgents() {
       window.setTimeout(() => {
         const n = id === "nudger" ? 62 : id === "qualifier" ? 12 : id === "payments" ? 37 : id === "calls" ? 4 : id === "success" ? 18 : 3;
         setLive((cur) => ({ ...cur, [id]: { ...cur[id], runsToday: cur[id].runsToday + 1, actions: cur[id].actions + n } }));
-        addLog(id, `Manual run finished: ${a.steps[a.steps.length - 2].toLowerCase()}`, "ok");
-        hq.log(`ran the ${a.name} agent (${n} actions)`, "accent");
-        toast.success(`${a.name} finished`, { description: `${n} actions · ${a.steps[a.steps.length - 1]}` });
+        addLog(id, `Done (started by hand): ${a.steps[a.steps.length - 2].toLowerCase()}`, "ok");
+        hq.log(`ran the ${a.name} AI assistant (${n} jobs done)`, "accent");
+        toast.success(`${a.name} is done`, { description: `${n} jobs done · ${a.steps[a.steps.length - 1]}` });
       }, a.steps.length * 650 + 200),
     );
   }
@@ -428,7 +429,7 @@ export default function AIAgents() {
       toast.success("Approved", { description: `${a.name} · ${p.title}` });
     } else {
       addLog(p.agent, `Rejected by ${hq.me.first}: ${p.title}`, "late");
-      toast(`Rejected`, { description: `${a.name} will learn from this` });
+      toast("Rejected", { description: `${a.name} won't do this` });
     }
   }
 
@@ -437,27 +438,26 @@ export default function AIAgents() {
   return (
     <div>
       <PageHeader
-        kicker="Intelligence"
-        title="AI Agents"
-        sub={`${AGENTS.filter((a) => live[a.id].running).length} of ${AGENTS.length} agents running alongside the team. Every action is logged; anything risky waits for a human.`}
+        icon={Bot}
+        title="AI Assistants"
+        sub={`${AGENTS.filter((a) => live[a.id].running).length} of ${AGENTS.length} AI assistants are working next to the team. Anything risky waits for a person to approve.`}
         actions={
           <>
-            <Btn icon={Sparkles} onClick={() => hq.openAsk("Which agent saved us the most money this month, and what should we automate next?")}>
-              Ask about agents
+            <Btn icon={Sparkles} onClick={() => hq.openAsk("Which AI assistant saved us the most money this month, and what should we hand to AI next?")}>
+              Ask AI
             </Btn>
             <Btn variant="solid" icon={Sun} onClick={() => runNow("operator")}>
-              Run morning operator
+              Run morning check-in
             </Btn>
           </>
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <Metric label="Hours saved · Oct" value={totalHours} delta="+38%" hint="vs September" />
-        <Metric label="Cost avoided · Oct" value={rupees(totalHours * RATE)} hint={`at ₹${RATE}/hr blended · API spend ₹18.4k`} />
-        <Metric label="Actions today" value={actionsToday.toLocaleString("en-IN")} hint="across 8 agents" />
-        <Metric label="Waiting on you" value={pending.length} good={false} hint="approvals inbox" onClick={() => document.getElementById("inbox")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
-        <Metric label="Success rate" value={`${avgSuccess}%`} hint="actions not reverted or rejected" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Metric label="Hours saved this month" value={totalHours} delta="+38%" hint="vs September" />
+        <Metric label="Money saved this month" value={rupees(totalHours * RATE)} hint={`at ₹${RATE} an hour of team time`} />
+        <Metric label="Jobs done today" value={actionsToday.toLocaleString("en-IN")} hint={`${avgSuccess}% done right first time`} />
+        <Metric label="Waiting for your OK" value={pending.length} good={false} hint="see the list below" onClick={() => document.getElementById("inbox")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
       </div>
 
       {/* agent grid */}
@@ -483,39 +483,38 @@ export default function AIAgents() {
                   <p className="truncate text-[14px] font-semibold">{a.name}</p>
                   <p className="flex items-center gap-1.5 text-[11.5px] text-d-mute">
                     <span className={cn("h-1.5 w-1.5 rounded-full", s.running ? (r && !r.done ? "desk-ping bg-[var(--d-gold)]" : "desk-ping bg-d-ok") : "bg-d-mute")} />
-                    {r && !r.done ? "Running now…" : s.running ? "Running" : "Paused"} · {s.schedule}
+                    {r && !r.done ? "Working now…" : s.running ? "On" : "Paused"} · {s.schedule}
                   </p>
                 </div>
-                <Switch on={s.running} onChange={() => toggle(a.id)} label={`Toggle ${a.name}`} />
+                <Switch on={s.running} onChange={() => toggle(a.id)} label={`Turn ${a.name} on or off`} />
               </div>
-              <div className="mt-3 grid grid-cols-4 gap-1 text-center">
+              <div className="mt-3 grid grid-cols-3 gap-1 text-center">
                 {[
-                  { k: "Runs", v: s.runsToday },
-                  { k: "Actions", v: s.actions },
-                  { k: "Hrs/mo", v: a.hoursMonth },
-                  { k: "Success", v: `${a.success}%` },
+                  { k: "Jobs done", v: s.actions },
+                  { k: "Hours saved", v: a.hoursMonth },
+                  { k: "Done right", v: `${a.success}%` },
                 ].map((x) => (
                   <div key={x.k}>
-                    <p className="tnum font-serif text-[18px] leading-tight">{x.v}</p>
-                    <p className="text-[10px] uppercase tracking-[0.1em] text-d-mute">{x.k}</p>
+                    <p className="tnum text-[17px] font-semibold leading-tight">{x.v}</p>
+                    <p className="text-[11.5px] text-d-mute">{x.k}</p>
                   </div>
                 ))}
               </div>
               <Sparkline data={a.trend} height={28} tone={s.running ? "accent" : "neutral"} className="mt-2" />
               <div className="mt-2 flex items-center gap-1.5">
                 <PersonAvatar id={a.owner} size={20} />
-                <span className="text-[11.5px] text-d-mute">{personById[a.owner].first}</span>
+                <span className="text-[11.5px] text-d-mute">Owner: {personById[a.owner].first}</span>
                 {pending.filter((p) => p.agent === a.id).length > 0 && (
                   <Pill tone="warn" className="ml-1">
                     {pending.filter((p) => p.agent === a.id).length} waiting
                   </Pill>
                 )}
                 <span className="ml-auto flex gap-1">
-                  <button type="button" onClick={(e) => { e.stopPropagation(); setConfig(a.id); }} className="rounded-md p-1.5 text-d-mute hover:bg-d-sunk hover:text-d-ink" aria-label={`Configure ${a.name}`}>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); setConfig(a.id); }} className="rounded-md p-1.5 text-d-mute hover:bg-d-sunk hover:text-d-ink" aria-label={`${a.name} settings`} title="Settings">
                     <Settings2 className="h-3.5 w-3.5" />
                   </button>
                   <button type="button" disabled={!s.running || (!!r && !r.done)} onClick={(e) => { e.stopPropagation(); runNow(a.id); }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-d-soft px-2 py-1 text-[11.5px] font-semibold text-d-accent hover:brightness-95 disabled:opacity-40">
-                    <Play className="h-3 w-3" /> Run
+                    <Play className="h-3 w-3" /> Run now
                   </button>
                 </span>
               </div>
@@ -532,8 +531,8 @@ export default function AIAgents() {
           sub={agent.job}
           action={
             <>
-              <Btn size="sm" icon={Settings2} onClick={() => setConfig(agent.id)}>
-                Configure
+              <Btn size="sm" variant="ghost" icon={Settings2} onClick={() => setConfig(agent.id)}>
+                Settings
               </Btn>
               <Btn size="sm" variant="solid" icon={Play} disabled={!st.running || (!!runs[agent.id] && !runs[agent.id]!.done)} onClick={() => runNow(agent.id)}>
                 Run now
@@ -543,8 +542,8 @@ export default function AIAgents() {
         >
           {runs[agent.id] ? (
             <div className="mb-4 rounded-[14px] bg-[#1d1714] p-4 font-mono text-[12px] text-[#e9dfcf]">
-              <p className="mb-2 flex items-center gap-2 text-[10.5px] uppercase tracking-[0.16em] text-[#e4c27a]">
-                <Zap className="h-3 w-3" /> {runs[agent.id]!.done ? "Run complete" : "Running"} · {agent.name}
+              <p className="mb-2 flex items-center gap-2 text-[12px] font-medium text-[#e4c27a]">
+                <Zap className="h-3 w-3" /> {runs[agent.id]!.done ? "Done" : "Working"} · {agent.name}
               </p>
               <ol className="space-y-1.5">
                 {agent.steps.map((s, i) => {
@@ -562,7 +561,7 @@ export default function AIAgents() {
           ) : null}
           <div className="grid gap-5 md:grid-cols-2">
             <div>
-              <SectionLabel action={<span className="inline-flex items-center gap-1 text-[11px] text-d-ok"><span className="desk-ping h-1.5 w-1.5 rounded-full bg-d-ok" />live</span>}>Run log</SectionLabel>
+              <SectionLabel action={<span className="inline-flex items-center gap-1 text-[11px] text-d-ok"><span className="desk-ping h-1.5 w-1.5 rounded-full bg-d-ok" />Live</span>}>Recent work</SectionLabel>
               <ul className="desk-scroll max-h-[300px] space-y-2 overflow-y-auto pr-1">
                 {log.filter((l) => l.agent === agent.id).slice(0, 14).map((l) => (
                   <li key={l.id} className="desk-rise flex gap-2.5 text-[12.5px] leading-snug">
@@ -570,23 +569,27 @@ export default function AIAgents() {
                     <span>{l.text}</span>
                   </li>
                 ))}
-                {log.filter((l) => l.agent === agent.id).length === 0 && <li className="text-[12.5px] text-d-mute">Nothing logged yet today.</li>}
+                {log.filter((l) => l.agent === agent.id).length === 0 && <li className="text-[12.5px] text-d-mute">Nothing done yet today.</li>}
               </ul>
             </div>
             <div>
-              <SectionLabel>How it&rsquo;s set up</SectionLabel>
+              <SectionLabel>Settings</SectionLabel>
               <dl className="space-y-2 text-[12.5px]">
                 <div className="flex justify-between gap-3">
-                  <dt className="text-d-mute">Schedule</dt>
+                  <dt className="text-d-mute">When it works</dt>
                   <dd className="text-right font-medium">{st.schedule}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-d-mute">Tone</dt>
+                  <dt className="text-d-mute">Times run today</dt>
+                  <dd className="tnum font-medium">{st.runsToday}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-d-mute">Writing style</dt>
                   <dd className="font-medium">{st.tone}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-d-mute">Human approval</dt>
-                  <dd className="font-medium">{st.approval ? "Required for risky actions" : "Not required"}</dd>
+                  <dt className="text-d-mute">Needs a person to approve</dt>
+                  <dd className="font-medium">{st.approval ? "Yes, for risky actions" : "No"}</dd>
                 </div>
                 {agent.guardrails.map((g, i) => (
                   <div key={g.label} className="flex justify-between gap-3">
@@ -595,7 +598,7 @@ export default function AIAgents() {
                   </div>
                 ))}
               </dl>
-              <SectionLabel className="mb-1.5 mt-4">Escalates when</SectionLabel>
+              <SectionLabel className="mb-1.5 mt-4">Hands to a person when</SectionLabel>
               <ul className="space-y-1">
                 {agent.escalations.map((e) => (
                   <li key={e} className="flex gap-2 text-[12.5px]">
@@ -608,31 +611,13 @@ export default function AIAgents() {
           </div>
         </Panel>
 
-        <div className="space-y-4">
-          <Panel title="Hours saved this month" sub={`${totalHours} hours · ${rupees(totalHours * RATE)} of team time`}>
-            <ul className="space-y-2">
-              {[...AGENTS].sort((a, b) => b.hoursMonth - a.hoursMonth).map((a) => (
-                <li key={a.id}>
-                  <button type="button" onClick={() => setSelected(a.id)} className="block w-full text-left">
-                    <div className="flex items-baseline justify-between text-[12.5px]">
-                      <span className={cn(selected === a.id && "font-semibold")}>{a.name}</span>
-                      <span className="font-mono text-[11.5px] text-d-mute">
-                        {a.hoursMonth}h · {rupees(a.hoursMonth * RATE)}
-                      </span>
-                    </div>
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-d-sunk">
-                      <div className="desk-growx h-full rounded-full" style={{ width: `${(a.hoursMonth / 61) * 100}%`, background: selected === a.id ? "var(--d-accent)" : "color-mix(in oklab, var(--d-accent) 45%, var(--d-panel))" }} />
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-[12px] text-d-mute">That is roughly 1.6 full-time teammates. Agents cost ₹18,400 in API and WhatsApp fees this month.</p>
-          </Panel>
+        <div className="space-y-3">
+          <SectionLabel className="mb-0">Suggestions</SectionLabel>
+          {advice.has("nudger-time") && advice.has("autopay") && !autoPay && <p className="text-[12.5px] text-d-mute">No new suggestions right now.</p>}
 
           {!advice.has("nudger-time") && (
             <AgentNote
-              title="Move the Follow-up Nudger's evening run to 6:30 PM"
+              title="Send Follow-up Reminder's evening messages at 6:30 PM"
               action={
                 <>
                   <Btn
@@ -640,26 +625,26 @@ export default function AIAgents() {
                     variant="solid"
                     onClick={() => {
                       setLive((cur) => ({ ...cur, nudger: { ...cur.nudger, schedule: "10 AM, 1 PM, 6:30 PM" } }));
-                      addLog("nudger", "Schedule changed to 10 AM, 1 PM, 6:30 PM (advisor suggestion)", "accent");
-                      hq.log("moved the Follow-up Nudger evening run to 6:30 PM", "accent");
+                      addLog("nudger", "Times changed to 10 AM, 1 PM, 6:30 PM (AI suggestion)", "accent");
+                      hq.log("moved Follow-up Reminder's evening messages to 6:30 PM", "accent");
                       setAdvice((s) => new Set(s).add("nudger-time"));
-                      toast.success("Schedule updated");
+                      toast.success("Times updated");
                     }}
                   >
-                    Apply
+                    Move to 6:30 PM
                   </Btn>
                   <Btn size="sm" variant="ghost" onClick={() => setAdvice((s) => new Set(s).add("nudger-time"))}>
-                    Ignore
+                    Keep as is
                   </Btn>
                 </>
               }
             >
-              Replies to the 6 PM run are 31% higher when they land after people leave the shop floor. Owners reply most between 6:30 and 8 PM IST; after 9 PM replies drop to 4%.
+              Replies are 31% higher when messages arrive after owners leave the shop floor. They reply most between 6:30 and 8 PM; after 9 PM only 4% reply.
             </AgentNote>
           )}
           {!advice.has("autopay") && (
             <AgentNote
-              title="Let Payment Reminder auto-send under ₹25k"
+              title="Let Payment Reminder send reminders under ₹25k without asking"
               action={
                 <>
                   <Btn
@@ -670,23 +655,23 @@ export default function AIAgents() {
                       const batch = approvals.filter((p) => p.agent === "payments" && p.risk === "low" && !decided[p.id]);
                       batch.forEach((p) => decide(p, "approved"));
                       setAdvice((s) => new Set(s).add("autopay"));
-                      hq.log("allowed Payment Reminder to auto-send reminders under ₹25,000", "accent");
+                      hq.log("let Payment Reminder send reminders under ₹25,000 without asking", "accent");
                     }}
                   >
-                    Allow and clear {approvals.filter((p) => p.agent === "payments" && p.risk === "low" && !decided[p.id]).length}
+                    Allow, and approve the {approvals.filter((p) => p.agent === "payments" && p.risk === "low" && !decided[p.id]).length} waiting
                   </Btn>
                   <Btn size="sm" variant="ghost" onClick={() => setAdvice((s) => new Set(s).add("autopay"))}>
-                    Keep approving
+                    Keep checking each one
                   </Btn>
                 </>
               }
             >
-              You approved 14 of 14 small reminders this week without edits. Anything above ₹25k, or a client on a live build, would still come to you.
+              You approved all 14 small reminders this week without changes. Anything above ₹25k, or a client with a project in progress, would still come to you.
             </AgentNote>
           )}
           {autoPay && (
             <p className="flex items-center gap-2 text-[12px] text-d-mute">
-              <AIMark label="Rule" /> Payment reminders under ₹25k now auto-send.
+              <AIMark label="Rule" /> Payment reminders under ₹25k now go out without asking.
             </p>
           )}
         </div>
@@ -694,7 +679,7 @@ export default function AIAgents() {
 
       {/* approvals + timeline */}
       <div id="inbox" className="mt-4 grid gap-4 xl:grid-cols-[1.25fr_1fr] xl:items-start">
-        <Panel title="Approvals inbox" sub="Actions the agents prepared, waiting on a human" action={<Pill tone={pending.length ? "warn" : "ok"} mono>{pending.length} waiting</Pill>}>
+        <Panel title="Waiting for your OK" sub="Work the AI assistants have ready. Check it, edit if needed, then approve." action={<Pill tone={pending.length ? "warn" : "ok"} mono>{pending.length} waiting</Pill>}>
           <ul className="divide-y divide-d-line">
             {approvals.map((p) => {
               const a = agentById[p.agent];
@@ -709,7 +694,7 @@ export default function AIAgents() {
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-2 text-[13.5px] font-medium">
                         {p.title}
-                        <Pill tone={p.risk === "high" ? "late" : p.risk === "medium" ? "warn" : "neutral"}>{p.risk} risk</Pill>
+                        <Pill tone={p.risk === "high" ? "late" : p.risk === "medium" ? "warn" : "neutral"}>{p.risk === "high" ? "High" : p.risk === "medium" ? "Medium" : "Low"} risk</Pill>
                       </p>
                       <p className="text-[12px] text-d-mute">
                         {a.name} · {p.detail}
@@ -735,7 +720,7 @@ export default function AIAgents() {
                           Reject
                         </Btn>
                         <Btn size="sm" variant="solid" icon={Check} onClick={() => decide(p, "approved")}>
-                          {editing[p.id] ? "Approve edited" : "Approve"}
+                          {editing[p.id] ? "Approve with changes" : "Approve"}
                         </Btn>
                       </>
                     )}
@@ -752,41 +737,70 @@ export default function AIAgents() {
                   pending.filter((p) => p.risk === "low").forEach((p) => decide(p, "approved"));
                 }}
               >
-                Approve all low-risk ({pending.filter((p) => p.risk === "low").length})
+                Approve all low risk ({pending.filter((p) => p.risk === "low").length})
               </Btn>
             </div>
           )}
         </Panel>
 
-        <Panel title="Agent activity" sub="Everything the workforce did today, newest first" action={<Bot className="h-4 w-4 text-d-mute" />}>
-          <div className="mb-3">
-            <select value={filter} onChange={(e) => setFilter(e.target.value as "all" | AgentId)} className={cn(inputClass, "h-8 w-auto text-[12.5px]")}>
-              <option value="all">All agents</option>
-              {AGENTS.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <ol className="desk-scroll relative max-h-[620px] space-y-3 overflow-y-auto pr-1 before:absolute before:bottom-1 before:left-[11px] before:top-1 before:w-px before:bg-d-line">
-            {shownLog.slice(0, 30).map((l) => {
-              const a = agentById[l.agent];
-              return (
-                <li key={l.id} className="desk-rise relative flex gap-3 pl-0">
-                  <span className="relative z-[1] flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-d-panel" style={{ background: l.tone === "ok" ? "var(--d-ok)" : l.tone === "warn" ? "var(--d-warn)" : l.tone === "late" ? "var(--d-late)" : "#1d1714", color: l.tone && l.tone !== "accent" && l.tone !== "info" && l.tone !== "neutral" ? "#fff" : "#e4c27a" }}>
-                    <a.icon className="h-3 w-3" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-mono text-[10.5px] text-d-mute">
-                      {l.at} · {a.name}
-                    </p>
-                    <p className="text-[12.5px] leading-snug">{l.text}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+        <Panel
+          title={side === "activity" ? "Activity" : "Time saved this month"}
+          sub={side === "activity" ? "Everything the AI assistants did today, newest first" : `${totalHours} hours · ${rupees(totalHours * RATE)} of team time`}
+          action={<Segmented size="sm" options={[{ value: "activity", label: "Activity" }, { value: "time", label: "Time saved" }]} value={side} onChange={setSide} />}
+        >
+          {side === "activity" ? (
+            <>
+            <div className="mb-3">
+              <select value={filter} onChange={(e) => setFilter(e.target.value as "all" | AgentId)} className={cn(inputClass, "h-8 w-auto text-[12.5px]")}>
+                <option value="all">All AI assistants</option>
+                {AGENTS.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <ol className="desk-scroll relative max-h-[620px] space-y-3 overflow-y-auto pr-1 before:absolute before:bottom-1 before:left-[11px] before:top-1 before:w-px before:bg-d-line">
+              {shownLog.slice(0, 30).map((l) => {
+                const a = agentById[l.agent];
+                return (
+                  <li key={l.id} className="desk-rise relative flex gap-3 pl-0">
+                    <span className="relative z-[1] flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-d-panel" style={{ background: l.tone === "ok" ? "var(--d-ok)" : l.tone === "warn" ? "var(--d-warn)" : l.tone === "late" ? "var(--d-late)" : "#1d1714", color: l.tone && l.tone !== "accent" && l.tone !== "info" && l.tone !== "neutral" ? "#fff" : "#e4c27a" }}>
+                      <a.icon className="h-3 w-3" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[10.5px] text-d-mute">
+                        {l.at} · {a.name}
+                      </p>
+                      <p className="text-[12.5px] leading-snug">{l.text}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+            </>
+          ) : (
+            <>
+              <ul className="space-y-2">
+                {[...AGENTS].sort((a, b) => b.hoursMonth - a.hoursMonth).map((a) => (
+                  <li key={a.id}>
+                    <button type="button" onClick={() => setSelected(a.id)} className="block w-full text-left">
+                      <div className="flex items-baseline justify-between text-[12.5px]">
+                        <span className={cn(selected === a.id && "font-semibold")}>{a.name}</span>
+                        <span className="font-mono text-[11.5px] text-d-mute">
+                          {a.hoursMonth}h · {rupees(a.hoursMonth * RATE)}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-2 overflow-hidden rounded-full bg-d-sunk">
+                        <div className="desk-growx h-full rounded-full" style={{ width: `${(a.hoursMonth / 61) * 100}%`, background: selected === a.id ? "var(--d-accent)" : "color-mix(in oklab, var(--d-accent) 45%, var(--d-panel))" }} />
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[12px] text-d-mute">That&rsquo;s about 1.6 full-time people. Running the AI assistants cost ₹18,400 this month in AI and WhatsApp fees.</p>
+            </>
+          )}
         </Panel>
       </div>
 
@@ -797,9 +811,9 @@ export default function AIAgents() {
           onClose={() => setConfig(null)}
           onSave={(next) => {
             setLive((cur) => ({ ...cur, [config]: next }));
-            addLog(config, `Config updated by ${hq.me.first}: ${next.schedule}, ${next.tone.toLowerCase()} tone`, "accent");
-            hq.log(`updated the ${agentById[config].name} agent's config`, "info");
-            toast.success("Config saved", { description: `${agentById[config].name} picks it up on the next run` });
+            addLog(config, `Settings changed by ${hq.me.first}: ${next.schedule}, ${next.tone.toLowerCase()} style`, "accent");
+            hq.log(`changed the ${agentById[config].name} AI assistant's settings`, "info");
+            toast.success("Settings saved", { description: `${agentById[config].name} uses them from its next job` });
             setConfig(null);
           }}
         />
@@ -843,27 +857,27 @@ function ConfigSheet({ a, s, onClose, onSave }: { a: Agent; s: Live; onClose: ()
       open
       onOpenChange={(o) => !o && onClose()}
       width={560}
-      eyebrow="Agent config"
+      eyebrow="AI assistant settings"
       title={a.name}
       sub={a.job}
       footer={
         <>
           <Btn onClick={onClose}>Cancel</Btn>
           <Btn variant="solid" icon={Check} onClick={() => onSave(draft)}>
-            Save config
+            Save settings
           </Btn>
         </>
       }
     >
       <div className="space-y-5">
         <div>
-          <SectionLabel>Status</SectionLabel>
+          <SectionLabel>On or off</SectionLabel>
           <div className="flex items-center gap-3">
-            <Switch on={draft.running} onChange={() => setDraft((d) => ({ ...d, running: !d.running }))} label="Running" />
-            <span className="text-[13px]">{draft.running ? "Running on schedule" : "Paused, won't run until resumed"}</span>
+            <Switch on={draft.running} onChange={() => setDraft((d) => ({ ...d, running: !d.running }))} label="On or off" />
+            <span className="text-[13px]">{draft.running ? "On, works at the set times" : "Paused, won't do anything until you turn it on"}</span>
           </div>
         </div>
-        <Field label="Schedule">
+        <Field label="When it works">
           <select className={inputClass} value={draft.schedule} onChange={(e) => setDraft((d) => ({ ...d, schedule: e.target.value }))}>
             {Array.from(new Set([draft.schedule, ...a.schedules])).map((x) => (
               <option key={x}>{x}</option>
@@ -871,7 +885,7 @@ function ConfigSheet({ a, s, onClose, onSave }: { a: Agent; s: Live; onClose: ()
           </select>
         </Field>
         <div>
-          <SectionLabel>Triggers</SectionLabel>
+          <SectionLabel>Starts when</SectionLabel>
           <ul className="space-y-1">
             {a.triggers.map((t, i) => (
               <li key={t.label}>
@@ -884,7 +898,7 @@ function ConfigSheet({ a, s, onClose, onSave }: { a: Agent; s: Live; onClose: ()
           </ul>
         </div>
         <div>
-          <SectionLabel>Guardrails</SectionLabel>
+          <SectionLabel>Limits</SectionLabel>
           <div className="space-y-4">
             {a.guardrails.map((g, i) => (
               <div key={g.label}>
@@ -905,12 +919,12 @@ function ConfigSheet({ a, s, onClose, onSave }: { a: Agent; s: Live; onClose: ()
             ))}
             <label className="flex items-center gap-2.5 text-[13px]">
               <input type="checkbox" checked={draft.approval} onChange={() => setDraft((d) => ({ ...d, approval: !d.approval }))} className="h-4 w-4 accent-[var(--d-accent)]" />
-              Require human approval for money, budget or client-facing actions
+              Ask a person before anything involving money, ad budget or messages to clients
             </label>
           </div>
         </div>
         <div>
-          <SectionLabel action={<Btn size="sm" variant="ghost" icon={Sparkles} onClick={() => setPreview((p) => !p)}>{preview ? "Hide sample" : "Preview a message"}</Btn>}>Tone</SectionLabel>
+          <SectionLabel action={<Btn size="sm" variant="ghost" icon={Sparkles} onClick={() => setPreview((p) => !p)}>{preview ? "Hide sample" : "Show a sample message"}</Btn>}>Writing style</SectionLabel>
           <Segmented size="sm" options={["Warm Hinglish", "Professional English", "Crisp"] as const} value={draft.tone} onChange={(v) => setDraft((d) => ({ ...d, tone: v }))} />
           {preview && (
             <div className="mt-3 rounded-[12px] border border-[color-mix(in_oklab,var(--d-gold)_35%,var(--d-line))] bg-[color-mix(in_oklab,var(--d-gold)_6%,var(--d-panel))] p-3 text-[13px] leading-relaxed">
@@ -919,11 +933,11 @@ function ConfigSheet({ a, s, onClose, onSave }: { a: Agent; s: Live; onClose: ()
             </div>
           )}
         </div>
-        <Field label="Escalation rules (one per line)">
+        <Field label="Hand to a person when (one rule per line)">
           <textarea rows={4} value={esc} onChange={(e) => setEsc(e.target.value)} className={cn(inputClass, "h-auto py-2.5 leading-relaxed")} />
         </Field>
         <p className="flex items-center gap-2 text-[12px] text-d-mute">
-          <Pause className="h-3.5 w-3.5" /> Changes apply on the next run. Every action stays in the activity log for 90 days.
+          <Pause className="h-3.5 w-3.5" /> Changes start from the next job. Everything it does stays in Activity for 90 days.
         </p>
       </div>
     </Sheet>

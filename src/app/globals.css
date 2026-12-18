@@ -586,3 +586,25 @@
 }
 .sx-snap { scrollbar-width: none; }
 .sx-snap::-webkit-scrollbar { display: none; }
+
+/* ---------------------------------------------------------------
+   BuildBiz HQ: modern, sans-first enterprise look.
+   Scoped to .desk.hq so the industry desks are untouched.
+---------------------------------------------------------------- */
+.desk.hq { background: var(--d-paper); }
+.desk.hq .desk-card {
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(20, 15, 10, 0.04), 0 8px 24px -18px rgba(20, 15, 10, 0.18);
+}
+/* Titles and figures: one clean sans voice instead of serif + mono. */
+.desk.hq .font-serif {
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.desk.hq .font-mono {
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.desk.hq .desk-h { letter-spacing: -0.02em; }

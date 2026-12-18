@@ -3,8 +3,8 @@
 import * as React from "react";
 import { cn } from "cn";
 import { toast } from "sonner";
-import { BellRing, Check, CheckCircle2, Flame, Lock, Pencil, PhoneCall, Send, Sparkles, Timer, Wand2 } from "lucide-react";
-import { AgentNote, AIMark, Btn, Field, inputClass, Meter, PageHeader, Panel, PersonAvatar, Pill, rupees, SectionLabel } from "../kit";
+import { BellRing, Check, CheckCircle2, ClipboardCheck, Flame, Lock, Pencil, PhoneCall, Send, Timer, Wand2 } from "lucide-react";
+import { AgentNote, AIMark, Btn, Field, inputClass, Meter, PageHeader, Panel, PersonAvatar, Pill, priorityLabel, rupees, SectionLabel } from "../kit";
 import { useHQ } from "../store";
 import { personById, revenueDaily, team } from "../data";
 import type { Person, Role } from "../types";
@@ -16,33 +16,33 @@ type NumField = { key: string; label: string; unit?: "₹" | "%"; hint?: string 
 
 const FIELDS: Record<Role, NumField[]> = {
   sales: [
-    { key: "dialled", label: "Calls dialled" },
-    { key: "connected", label: "Connected" },
-    { key: "booked", label: "Consults booked" },
-    { key: "closes", label: "Closes" },
-    { key: "revenue", label: "Revenue booked", unit: "₹" },
-    { key: "followups", label: "Follow-ups pending", hint: "for tomorrow" },
+    { key: "dialled", label: "Calls made" },
+    { key: "connected", label: "Calls answered" },
+    { key: "booked", label: "Consultations booked" },
+    { key: "closes", label: "Sales closed" },
+    { key: "revenue", label: "Sales value", unit: "₹" },
+    { key: "followups", label: "Follow-ups left", hint: "for tomorrow" },
   ],
   delivery: [
     { key: "students", label: "Students touched" },
-    { key: "sessions", label: "Sessions / calls run" },
-    { key: "tickets", label: "Tickets closed" },
-    { key: "builds", label: "Build items shipped" },
-    { key: "atrisk", label: "At-risk nudged" },
-    { key: "nps", label: "Session rating", hint: "avg of 5" },
+    { key: "sessions", label: "Classes or calls run" },
+    { key: "tickets", label: "Support requests closed" },
+    { key: "builds", label: "Project items finished" },
+    { key: "atrisk", label: "Students reminded", hint: "falling behind" },
+    { key: "nps", label: "Class rating", hint: "out of 5" },
   ],
   ops: [
     { key: "tasks", label: "Tasks closed" },
     { key: "spend", label: "Ad spend", unit: "₹" },
     { key: "cpl", label: "Cost per lead", unit: "₹" },
     { key: "regs", label: "Registrations" },
-    { key: "recon", label: "Payments reconciled" },
+    { key: "recon", label: "Payments matched" },
     { key: "vendors", label: "Vendor items cleared" },
   ],
   founder: [
     { key: "collected", label: "Collected today", unit: "₹" },
-    { key: "prospects", label: "Prospect calls" },
-    { key: "oneones", label: "Team 1:1s" },
+    { key: "prospects", label: "Sales calls" },
+    { key: "oneones", label: "One-on-ones with team" },
     { key: "decisions", label: "Decisions made" },
     { key: "content", label: "Content recorded", hint: "minutes" },
     { key: "approvals", label: "Approvals cleared" },
@@ -194,17 +194,17 @@ export default function DailyReporting() {
 
         const winLines = [
           ...mineActivity.slice(0, 3).map((a) => a.text.charAt(0).toUpperCase() + a.text.slice(1)),
-          ...doneTasks.slice(0, 2).map((t) => `Closed task: ${t.title}`),
+          ...doneTasks.slice(0, 2).map((t) => `Finished: ${t.title}`),
         ];
-        if (role === "sales" && booked) winLines.push(`Booked ${booked} consults; best one ${calls.find((c) => c.outcome === "Booked")?.lead.name} (${calls.find((c) => c.outcome === "Booked")?.lead.company})`);
+        if (role === "sales" && booked) winLines.push(`Booked ${booked} consultations; best one ${calls.find((c) => c.outcome === "Booked")?.lead.name} (${calls.find((c) => c.outcome === "Booked")?.lead.company})`);
         if (role === "delivery") winLines.push("Batch 14 blueprint pack opened by 812 of 1,240 attendees");
-        if (role === "ops" && person.id === "meera") winLines.push("Owner-story creative held CPL at ₹38 after the budget scale-up");
+        if (role === "ops" && person.id === "meera") winLines.push("Owner-story ad kept cost per lead at ₹38 after we raised the budget");
         if (role === "founder") winLines.push("Batch 14 day-2 pitch converted 3.1% to programs, best yet. Team ne kamaal kar diya");
         if (!winLines.length) winLines.push("Cleared the morning queue before 11 AM");
 
         const blockerLines = [
-          ...openTasks.filter((t) => t.dueIn < 0).slice(0, 2).map((t) => `${t.title} is ${-t.dueIn}d overdue`),
-          ...(role === "sales" ? [`${hq.leads.filter((l) => l.owner === person.id && l.followUpIn < 0 && l.stage !== "Won" && l.stage !== "Lost").length} CRM follow-ups slipped past their slot`] : []),
+          ...openTasks.filter((t) => t.dueIn < 0).slice(0, 2).map((t) => `${t.title} is ${-t.dueIn} days late`),
+          ...(role === "sales" ? [`${hq.leads.filter((l) => l.owner === person.id && l.followUpIn < 0 && l.stage !== "Won" && l.stage !== "Lost").length} follow-up calls missed their time`] : []),
           ...(person.id === "vikram" || person.id === "neha" ? ["Spice Route still hasn't shared Swiggy API keys"] : []),
         ];
 
@@ -212,8 +212,8 @@ export default function DailyReporting() {
           .filter((t) => t.dueIn <= 1)
           .sort((a, b) => a.priority.localeCompare(b.priority))
           .slice(0, 4)
-          .map((t) => `${t.priority} · ${t.title}`);
-        if (!planLines.length) planLines.push(...openTasks.slice(0, 3).map((t) => `${t.priority} · ${t.title}`));
+          .map((t) => `${priorityLabel[t.priority]} · ${t.title}`);
+        if (!planLines.length) planLines.push(...openTasks.slice(0, 3).map((t) => `${priorityLabel[t.priority]} · ${t.title}`));
 
         const nums: Record<string, string> = {};
         if (role === "sales") {
@@ -237,14 +237,14 @@ export default function DailyReporting() {
         setAiFields(new Set(["wins", "blockers", "plan", "nums"]));
         setSources({ activity: mineActivity.length, tasks: doneTasks.length + openTasks.length, calls: calls.length });
         setDrafting(null);
-        toast("Draft ready", { description: "Read it, fix anything wrong, then submit." });
+        toast("Draft ready", { description: "Read it, fix anything that's wrong, then send." });
       }, 1550),
     );
   }
 
   function submit() {
     if (!d.wins.trim() || !d.plan.trim() || !d.mood) {
-      toast.error("Almost there", { description: !d.mood ? "Pick how today felt." : "Wins and tomorrow's plan are required." });
+      toast.error("Almost there", { description: !d.mood ? "Pick how today felt." : "Fill in what went well and tomorrow's plan." });
       return;
     }
     const at = stamp();
@@ -252,9 +252,9 @@ export default function DailyReporting() {
     setSubmitted((cur) => ({ ...cur, [person.id]: { at, points } }));
     setStatuses((cur) => ({ ...cur, [person.id]: { state: "submitted", at } }));
     setEditing(false);
-    hq.log(`submitted today's daily report (+${points} pts)`, "ok");
-    if (person.id !== "amit") hq.notify({ kind: "task", title: `${person.first} filed the daily report`, body: d.wins.split("\n")[0]?.replace(/^• /, "") ?? "", href: "/hq/history" }, { toast: false });
-    toast.success(`Report filed · +${points} points`, { description: `${editing ? "Updated. " : ""}Streak now ${streak + 1} days. ${person.id === "amit" ? "Shared with the team." : "Amit has been notified."}` });
+    hq.log(`sent today's daily report (+${points} points)`, "ok");
+    if (person.id !== "amit") hq.notify({ kind: "task", title: `${person.first} sent the daily report`, body: d.wins.split("\n")[0]?.replace(/^• /, "") ?? "", href: "/hq/history" }, { toast: false });
+    toast.success(`Report sent · +${points} points`, { description: `${editing ? "Updated. " : ""}Streak is now ${streak + 1} days. ${person.id === "amit" ? "Shared with the team." : "Amit has been told."}` });
   }
 
   function nudge(ids: string[]) {
@@ -263,23 +263,23 @@ export default function DailyReporting() {
       ids.forEach((id) => (next[id] = { ...(next[id] ?? { state: "pending" }), nudged: true }));
       return next;
     });
-    ids.forEach((id) => hq.notify({ kind: "task", title: `Reminder from ${hq.me.first}: daily report`, body: `${personById[id].first}, today's report is due by 9 PM. The AI draft takes 30 seconds.`, href: "/hq/daily" }, { toast: false }));
-    hq.log(`nudged ${ids.map((id) => personById[id].first).join(", ")} to file the daily report`, "warn");
-    toast(`Nudged ${ids.length === 1 ? personById[ids[0]].first : `${ids.length} people`}`, { description: "On HQ and WhatsApp" });
+    ids.forEach((id) => hq.notify({ kind: "task", title: `Reminder from ${hq.me.first}: daily report`, body: `${personById[id].first}, please send today's report by 9 PM. The AI draft takes 30 seconds.`, href: "/hq/daily" }, { toast: false }));
+    hq.log(`reminded ${ids.map((id) => personById[id].first).join(", ")} to send the daily report`, "warn");
+    toast(`Reminder sent to ${ids.length === 1 ? personById[ids[0]].first : `${ids.length} people`}`, { description: "On HQ and WhatsApp" });
   }
 
   const locked = !!done && !editing;
   const mm = Math.floor(elapsed / 60);
   const ss = String(elapsed % 60).padStart(2, "0");
   const fields = FIELDS[role];
-  const draftSteps = ["Reading your activity feed", "Pulling tasks closed and due", role === "sales" ? "Counting today's call logs" : "Matching numbers to your role", "Writing the draft"];
+  const draftSteps = ["Reading what you did today", "Checking tasks you finished and what's due", role === "sales" ? "Counting today's calls" : "Filling in your numbers", "Writing the draft"];
 
   return (
     <div>
       <PageHeader
-        kicker="Operations"
-        title="Daily Reporting"
-        sub={`Tuesday, 20 October · due by 9:00 PM. ${nSubmitted} of ${team.length} filed so far.`}
+        icon={ClipboardCheck}
+        title="Daily Report"
+        sub={`Tuesday, 20 October. Send it by 9 PM. ${nSubmitted} of ${team.length} sent so far.`}
         actions={
           <>
             <label className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-d-line bg-d-panel pl-2 pr-1 text-[13px]">
@@ -292,11 +292,8 @@ export default function DailyReporting() {
                 ))}
               </select>
             </label>
-            <Btn icon={Wand2} onClick={aiDraft} disabled={!!drafting || locked}>
-              AI draft from my activity
-            </Btn>
-            <Btn variant="solid" icon={Send} onClick={submit} disabled={locked}>
-              {editing ? "Update report" : "Submit"}
+            <Btn variant="solid" icon={Wand2} onClick={aiDraft} disabled={!!drafting || locked}>
+              Write it with AI
             </Btn>
           </>
         }
@@ -312,9 +309,9 @@ export default function DailyReporting() {
                   <CheckCircle2 className="h-6 w-6" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-serif text-[24px] leading-tight">Filed at {done.at}</p>
+                  <p className="text-[22px] font-semibold leading-tight tracking-[-0.015em]">Sent at {done.at}</p>
                   <p className="mt-1 text-[13.5px] text-d-mute">
-                    +{done.points} points · streak {streak} days · {person.id === "amit" ? "visible to the team in Report History" : "Amit has it in his inbox"}
+                    +{done.points} points · {streak}-day streak · {person.id === "amit" ? "the team can see it in Past Reports" : "Amit has it in his Inbox"}
                   </p>
                 </div>
                 <Btn icon={Pencil} onClick={() => setEditing(true)}>
@@ -323,9 +320,9 @@ export default function DailyReporting() {
               </div>
               <div className="mt-5 grid gap-4 md:grid-cols-3">
                 {[
-                  { k: "Wins", v: d.wins },
-                  { k: "Blockers", v: d.blockers || "None" },
-                  { k: "Tomorrow", v: d.plan },
+                  { k: "What went well", v: d.wins },
+                  { k: "What's stuck", v: d.blockers || "Nothing" },
+                  { k: "Tomorrow's plan", v: d.plan },
                 ].map((b) => (
                   <div key={b.k} className="rounded-[12px] bg-d-sunk/70 p-3">
                     <SectionLabel className="mb-1.5">{b.k}</SectionLabel>
@@ -336,8 +333,8 @@ export default function DailyReporting() {
               <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
                 {fields.map((f) => (
                   <div key={f.key}>
-                    <p className="text-[11px] text-d-mute">{f.label}</p>
-                    <p className="tnum font-serif text-[20px]">{f.unit === "₹" ? rupees(Number(d.nums[f.key] || 0)) : d.nums[f.key] || "–"}</p>
+                    <p className="text-[12px] text-d-mute">{f.label}</p>
+                    <p className="tnum text-[19px] font-semibold tracking-[-0.015em]">{f.unit === "₹" ? rupees(Number(d.nums[f.key] || 0)) : d.nums[f.key] || "–"}</p>
                   </div>
                 ))}
               </div>
@@ -345,7 +342,7 @@ export default function DailyReporting() {
           ) : (
             <>
               {drafting && (
-                <AgentNote title="Drafting from your day…">
+                <AgentNote title="AI is writing your draft…">
                   <ul className="mt-1 space-y-1">
                     {draftSteps.map((s, i) => (
                       <li key={s} className={cn("flex items-center gap-2 text-[12.5px]", i > drafting.step && "opacity-35")}>
@@ -357,15 +354,15 @@ export default function DailyReporting() {
                 </AgentNote>
               )}
               {sources && !drafting && (
-                <AgentNote title="Drafted from your activity. Edit anything; it's yours." action={<Btn size="sm" variant="ghost" onClick={aiDraft}>Redraft</Btn>}>
-                  Used {sources.activity} activity item{sources.activity === 1 ? "" : "s"}, {sources.tasks} of your tasks{role === "sales" ? ` and ${sources.calls} call logs from the CRM` : ""}. Numbers marked <AIMark className="mx-0.5" /> came from systems, not memory.
+                <AgentNote title="AI wrote this from your day. Change anything you like." action={<Btn size="sm" variant="ghost" onClick={aiDraft}>Write again</Btn>}>
+                  It used {sources.activity} update{sources.activity === 1 ? "" : "s"}, {sources.tasks} of your tasks{role === "sales" ? ` and ${sources.calls} calls from the Call List` : ""}. Numbers marked <AIMark className="mx-0.5" /> come straight from our systems.
                 </AgentNote>
               )}
 
               <Panel
                 title={`${person.first}'s numbers`}
-                sub={role === "sales" ? "From the dialler and CRM" : role === "delivery" ? "Students, sessions and builds" : role === "founder" ? "The founder's day" : "Marketing, finance and ops"}
-                action={aiFields.has("nums") ? <AIMark label="From systems" /> : <Pill>{role}</Pill>}
+                sub={role === "sales" ? "From your calls and the Call List" : role === "delivery" ? "Students, classes and projects" : role === "founder" ? "The founder's day" : "Marketing, finance and operations"}
+                action={aiFields.has("nums") ? <AIMark label="Filled in automatically" /> : undefined}
               >
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {fields.map((f) => (
@@ -377,30 +374,30 @@ export default function DailyReporting() {
                           value={d.nums[f.key] ?? ""}
                           onChange={(e) => setNum(f.key, e.target.value)}
                           placeholder="0"
-                          className={cn(inputClass, "tnum font-mono", f.unit === "₹" && "pl-7", aiFields.has("nums") && d.nums[f.key] && "border-[color-mix(in_oklab,var(--d-gold)_45%,var(--d-line))] bg-[color-mix(in_oklab,var(--d-gold)_5%,var(--d-panel))]")}
+                          className={cn(inputClass, "tnum", f.unit === "₹" && "pl-7", aiFields.has("nums") && d.nums[f.key] && "border-[color-mix(in_oklab,var(--d-gold)_45%,var(--d-line))] bg-[color-mix(in_oklab,var(--d-gold)_5%,var(--d-panel))]")}
                         />
                       </div>
                     </Field>
                   ))}
                 </div>
                 {role === "sales" && Number(d.nums.dialled) > 0 && (
-                  <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11.5px] text-d-mute">
+                  <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-d-mute">
                     <span>
                       <PhoneCall className="mr-1 inline h-3 w-3" />
-                      connect {Math.round((Number(d.nums.connected || 0) / Number(d.nums.dialled)) * 100)}%
+                      {Math.round((Number(d.nums.connected || 0) / Number(d.nums.dialled)) * 100)}% of calls answered
                     </span>
-                    <span>book {Math.round((Number(d.nums.booked || 0) / Math.max(1, Number(d.nums.connected || 0))) * 100)}% of connects</span>
-                    <span>team avg connect 42%</span>
+                    <span>{Math.round((Number(d.nums.booked || 0) / Math.max(1, Number(d.nums.connected || 0))) * 100)}% of answered calls booked</span>
+                    <span>Team average: 42% answered</span>
                   </p>
                 )}
               </Panel>
 
-              <Panel title="Wins" sub="What moved today. One line each." action={aiFields.has("wins") && <AIMark label="Drafted" />}>
+              <Panel title="What went well" sub="One line each." action={aiFields.has("wins") && <AIMark label="AI draft" />}>
                 <textarea rows={4} value={d.wins} onChange={(e) => set({ wins: e.target.value })} placeholder="• Closed Sunita Bansal on the Accelerator, ₹74,999" className={cn(inputClass, "h-auto py-2.5 leading-relaxed")} />
               </Panel>
 
               <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Blockers" sub="What is stuck, and on whom" action={aiFields.has("blockers") && <AIMark label="Drafted" />}>
+                <Panel title="What's stuck" sub="What's holding you up, and who you're waiting on" action={aiFields.has("blockers") && <AIMark label="AI draft" />}>
                   <textarea rows={4} value={d.blockers} onChange={(e) => set({ blockers: e.target.value })} placeholder="• Waiting on client inputs" className={cn(inputClass, "h-auto py-2.5 leading-relaxed")} />
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {COMMON_BLOCKERS.map((b) => (
@@ -412,7 +409,7 @@ export default function DailyReporting() {
                 </Panel>
                 <Panel
                   title="Tomorrow's plan"
-                  sub="The 3 to 4 things you will finish"
+                  sub="The 3 or 4 things you will finish"
                   action={
                     aiFields.has("plan") ? (
                       <AIMark label="From your tasks" />
@@ -421,21 +418,21 @@ export default function DailyReporting() {
                         size="sm"
                         variant="ghost"
                         onClick={() => {
-                          const lines = hq.tasks.filter((t) => t.owner === person.id && t.status !== "Done").sort((a, b) => a.dueIn - b.dueIn).slice(0, 4).map((t) => `• ${t.priority} · ${t.title}`);
+                          const lines = hq.tasks.filter((t) => t.owner === person.id && t.status !== "Done").sort((a, b) => a.dueIn - b.dueIn).slice(0, 4).map((t) => `• ${priorityLabel[t.priority]} · ${t.title}`);
                           set({ plan: lines.join("\n") || "• " }, false);
                           setAiFields((s) => new Set(s).add("plan"));
                         }}
                       >
-                        Pull from my tasks
+                        Add from my tasks
                       </Btn>
                     )
                   }
                 >
-                  <textarea rows={4} value={d.plan} onChange={(e) => set({ plan: e.target.value })} placeholder="• P0 · Call back the 9 hot leads" className={cn(inputClass, "h-auto py-2.5 leading-relaxed")} />
+                  <textarea rows={4} value={d.plan} onChange={(e) => set({ plan: e.target.value })} placeholder="• Urgent · Call back the 9 hot leads" className={cn(inputClass, "h-auto py-2.5 leading-relaxed")} />
                 </Panel>
               </div>
 
-              <Panel title="How did today feel?" sub="Private to you and Amit. Patterns, not judgement.">
+              <Panel title="How did today feel?" sub="Only you and Amit see this. It helps spot patterns, not judge.">
                 <div className="grid gap-5 md:grid-cols-[1.3fr_1fr]">
                   <div>
                     <SectionLabel>Mood</SectionLabel>
@@ -454,7 +451,7 @@ export default function DailyReporting() {
                     </div>
                   </div>
                   <div>
-                    <SectionLabel action={<span className="font-mono text-[12px]">{d.energy}/10</span>}>Energy</SectionLabel>
+                    <SectionLabel action={<span className="tnum text-[12.5px] text-d-mute">{d.energy} of 10</span>}>Energy</SectionLabel>
                     <input type="range" min={1} max={10} value={d.energy} onChange={(e) => set({ energy: Number(e.target.value) })} className="mt-3 w-full accent-[var(--d-accent)]" />
                     <div className="mt-1 flex justify-between text-[11px] text-d-mute">
                       <span>Running on fumes</span>
@@ -467,15 +464,15 @@ export default function DailyReporting() {
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-d-line bg-d-panel px-4 py-3">
                 <span className="inline-flex items-center gap-2 text-[12.5px] text-d-mute">
                   <Timer className="h-4 w-4" />
-                  <span className={cn("tnum font-mono", elapsed > 120 ? "text-d-warn" : "text-d-ink")}>
+                  <span className={cn("tnum font-medium", elapsed > 120 ? "text-d-warn" : "text-d-ink")}>
                     {mm}:{ss}
                   </span>
-                  on this report · two-minute target · +5 bonus under three
+                  so far · send within 3 minutes for +5 points
                 </span>
                 <div className="flex gap-2">
                   {editing && <Btn onClick={() => setEditing(false)}>Cancel</Btn>}
                   <Btn variant="solid" icon={Send} onClick={submit}>
-                    {editing ? "Update report" : "Submit report"}
+                    {editing ? "Update report" : "Send report"}
                   </Btn>
                 </div>
               </div>
@@ -488,30 +485,30 @@ export default function DailyReporting() {
           <Panel title="My streak" icon={Flame} sub={`${person.first} · last 5 weeks`}>
             <div className="flex items-end gap-5">
               <div>
-                <p className="tnum font-serif text-[52px] leading-none">{streak}</p>
+                <p className="tnum text-[44px] font-semibold leading-none tracking-[-0.03em]">{streak}</p>
                 <p className="mt-1 text-[12px] text-d-mute">working days in a row</p>
               </div>
               <div className="ml-auto grid grid-cols-2 gap-x-5 gap-y-1 text-right">
-                <span className="text-[11px] text-d-mute">Best</span>
-                <span className="font-mono text-[13px] font-semibold">{best}d</span>
-                <span className="text-[11px] text-d-mute">Filed</span>
-                <span className="font-mono text-[13px] font-semibold">
+                <span className="text-[12px] text-d-mute">Best</span>
+                <span className="tnum text-[13px] font-semibold">{best} days</span>
+                <span className="text-[12px] text-d-mute">Sent</span>
+                <span className="tnum text-[13px] font-semibold">
                   {filed + (done ? 1 : 0)}/{workdays + 1}
                 </span>
-                <span className="text-[11px] text-d-mute">On time</span>
-                <span className="font-mono text-[13px] font-semibold">{Math.round((cells.filter((c) => c === "on").length / workdays) * 100)}%</span>
+                <span className="text-[12px] text-d-mute">On time</span>
+                <span className="tnum text-[13px] font-semibold">{Math.round((cells.filter((c) => c === "on").length / workdays) * 100)}%</span>
               </div>
             </div>
             <div className="mt-4 mx-auto grid max-w-[300px] grid-cols-7 gap-1">
               {["M", "T", "W", "T", "F", "S", "S"].map((l, i) => (
-                <span key={`${l}-${i}`} className="text-center text-[10px] text-d-mute">
+                <span key={`${l}-${i}`} className="text-center text-[10.5px] text-d-mute">
                   {l}
                 </span>
               ))}
               {[...cells, done ? ("on" as const) : ("today" as const), ...Array.from({ length: 5 }, () => "future" as const)].map((c, i) => (
                 <span
                   key={i}
-                  title={c}
+                  title={CELL_LABEL[c]}
                   className={cn("aspect-square rounded-[5px]", c === "today" && "ring-2 ring-inset ring-d-accent", c === "future" && "opacity-40")}
                   style={{
                     background:
@@ -526,16 +523,16 @@ export default function DailyReporting() {
               <Legend color="color-mix(in oklab, var(--d-ok) 45%, var(--d-panel))">Late</Legend>
               <Legend color="color-mix(in oklab, var(--d-late) 70%, var(--d-panel))">Missed</Legend>
             </div>
-            {streak >= 4 && !done && <p className="mt-3 rounded-[10px] bg-d-sunk px-3 py-2 text-[12px]">File today to hit {streak + 1} days. Streaks of 5+ earn a +5 bonus each day.</p>}
+            {streak >= 4 && !done && <p className="mt-3 rounded-[10px] bg-d-sunk px-3 py-2 text-[12px]">Send today to make it {streak + 1} days. From 5 days in a row, you get +5 bonus points each day.</p>}
           </Panel>
 
           <Panel
             title="Team today"
-            sub={`${nSubmitted} of ${team.length} filed`}
+            sub={`${nSubmitted} of ${team.length} sent`}
             action={
               pending.length > 0 && (
                 <Btn size="sm" icon={BellRing} onClick={() => nudge(pending.filter((x) => !x.s.nudged).map((x) => x.p.id))} disabled={pending.every((x) => x.s.nudged)}>
-                  Nudge all
+                  Remind everyone
                 </Btn>
               )
             }
@@ -550,22 +547,22 @@ export default function DailyReporting() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium">
                         {p.first}
-                        {p.id === person.id && <span className="text-d-mute"> (filing)</span>}
+                        {p.id === person.id && <span className="text-d-mute"> (this report)</span>}
                       </span>
                       <span className="block truncate text-[11.5px] text-d-mute">{p.title}</span>
                     </span>
                     {s.state === "submitted" ? (
-                      <Pill tone="ok" mono>
+                      <Pill tone="ok">
                         <Check className="h-3 w-3" /> {s.at}
                       </Pill>
                     ) : s.nudged ? (
-                      <Pill tone="info">Nudged</Pill>
+                      <Pill tone="info">Reminded</Pill>
                     ) : (
                       <>
-                        <Pill tone={stateTone(s.state)}>{s.state === "drafting" ? "Drafting" : "Pending"}</Pill>
+                        <Pill tone={stateTone(s.state)}>{s.state === "drafting" ? "Writing" : "Not sent"}</Pill>
                         {p.id !== person.id && (
                           <button type="button" onClick={() => nudge([p.id])} className="rounded-md px-1.5 py-1 text-[11.5px] font-medium text-d-accent hover:bg-d-soft">
-                            Nudge
+                            Remind
                           </button>
                         )}
                       </>
@@ -573,22 +570,22 @@ export default function DailyReporting() {
                   </li>
                 ))}
             </ul>
+            <p className="mt-3 flex items-start gap-1.5 border-t border-d-line pt-3 text-[12px] text-d-mute">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              Reports lock at 11:59 PM and move to Past Reports. A weekly summary goes out on Sunday night.
+            </p>
           </Panel>
 
-          <AgentNote title="Pattern worth a word">
-            Kavya has filed late or missed {history("kavya").filter((c) => c === "late" || c === "miss").length} of the last {history("kavya").filter((c) => c !== "off").length} working days, mostly Tuesdays after the evening calling block. Sahil&rsquo;s gaps line up with GST week. Suggest moving their report reminder to 6:30 PM.
+          <AgentNote title="AI noticed a pattern">
+            Kavya sent late or missed {history("kavya").filter((c) => c === "late" || c === "miss").length} of the last {history("kavya").filter((c) => c !== "off").length} working days, mostly Tuesdays after the evening calling block. Sahil&rsquo;s gaps match GST week. Try moving their reminder to 6:30 PM.
           </AgentNote>
-
-          <div className="flex items-center gap-2 rounded-[14px] border border-dashed border-d-line px-3 py-2.5 text-[12px] text-d-mute">
-            <Lock className="h-3.5 w-3.5 shrink-0" />
-            Reports lock at 11:59 PM and roll into Report History. The weekly digest runs Sunday night.
-            <Sparkles className="ml-auto h-3.5 w-3.5 shrink-0 text-[var(--d-gold)]" />
-          </div>
         </div>
       </div>
     </div>
   );
 }
+
+const CELL_LABEL: Record<string, string> = { on: "Sent on time", late: "Sent late", miss: "Missed", off: "Day off", today: "Today", future: "Coming up" };
 
 function rank(s: Status["state"]) {
   return s === "pending" ? 0 : s === "drafting" ? 1 : 2;

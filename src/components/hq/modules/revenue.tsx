@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowUpRight, BellRing, Copy, Download, FileText, IndianRupee, Mail, MessageCircle, Receipt, Send, Sparkles, Target } from "lucide-react";
+import { ArrowUpRight, BellRing, Copy, Download, FileText, Mail, MessageCircle, Send, Sparkles } from "lucide-react";
 import {
   AgentNote,
   AgingBar,
@@ -11,7 +11,7 @@ import {
   AreaChart,
   Btn,
   DataTable,
-  Gauge,
+  Explain,
   KV,
   Meter,
   Metric,
@@ -24,12 +24,13 @@ import {
   Segmented,
   SectionLabel,
   Sheet,
+  buildStageLabel,
   rupees,
   type Column,
 } from "../kit";
 import { useHQ } from "../store";
 import { clientBuilds, personById, programById, salesTeam } from "../data";
-import { hqHref } from "../nav";
+import { hqHref, hqModuleById } from "../nav";
 import type { ClientBuild, Lead, LeadStage, ProgramId } from "../types";
 import type { Tone } from "../../desk/types";
 
@@ -111,7 +112,7 @@ type Instalment = {
   n: number;
   of: number;
   amount: number;
-  /** days until due; negative = overdue */
+  /** days until due; negative = late */
   dueIn: number;
   via: "Razorpay EMI link" | "UPI Autopay" | "Bajaj Finserv" | "NACH mandate";
   owner: string;
@@ -186,18 +187,21 @@ const STATE_CODE: Record<string, [string, string]> = {
   Jaipur: ["08", "Rajasthan"], Lucknow: ["09", "Uttar Pradesh"], Indore: ["23", "Madhya Pradesh"],
 };
 
-/* Done-for-you milestone plan: 30 / 30 / 30 / 10 */
+/* Done-for-you payment plan: 30 / 30 / 30 / 10, billed as each stage is reached. */
 const MILESTONES = [
   { name: "Advance", pct: 0.3, at: "Discovery" },
-  { name: "Blueprint sign-off", pct: 0.3, at: "Build" },
-  { name: "UAT complete", pct: 0.3, at: "Go-live" },
-  { name: "Go-live + 30 days", pct: 0.1, at: "Live" },
+  { name: "Plan signed off", pct: 0.3, at: "Build" },
+  { name: "Client testing done", pct: 0.3, at: "Go-live" },
+  { name: "30 days after launch", pct: 0.1, at: "Live" },
 ] as const;
 const STAGE_ORDER: ClientBuild["stage"][] = ["Discovery", "Blueprint", "Build", "UAT", "Go-live", "Live"];
 
+type MilestoneState = "Paid" | "Invoiceable" | "Upcoming";
+const MILESTONE_LABEL: Record<MilestoneState, string> = { Paid: "Paid", Invoiceable: "Ready to bill", Upcoming: "Later" };
+
 function milestonesOf(b: ClientBuild) {
   const reached = STAGE_ORDER.indexOf(b.stage);
-  return MILESTONES.reduce<{ name: string; amount: number; state: "Paid" | "Invoiceable" | "Upcoming"; trigger: string }[]>((acc, m) => {
+  return MILESTONES.reduce<{ name: string; amount: number; state: MilestoneState; trigger: string }[]>((acc, m) => {
     const amount = Math.round(b.value * m.pct);
     const paidBefore = acc.reduce((a, x) => a + x.amount, 0);
     const paid = b.paid >= paidBefore + amount - 1;
@@ -209,14 +213,36 @@ function milestonesOf(b: ClientBuild) {
 
 const STAGE_WEIGHT: Partial<Record<LeadStage, number>> = { New: 0.05, Contacted: 0.1, Qualified: 0.25, "Call booked": 0.4, Proposal: 0.65 };
 const OPEN_STAGES: LeadStage[] = ["New", "Contacted", "Qualified", "Call booked", "Proposal"];
+const stageName = (s: LeadStage) => (s === "Qualified" ? "Good fit" : s);
 
-const bucketOf = (dueIn: number) => (dueIn >= 0 ? "Not yet due" : dueIn >= -15 ? "1–15 days" : dueIn >= -30 ? "16–30 days" : "31+ days");
+const bucketOf = (dueIn: number) => (dueIn >= 0 ? "Not due yet" : dueIn >= -15 ? "1–15 days late" : dueIn >= -30 ? "16–30 days late" : "31+ days late");
 const BUCKETS: { label: string; tone: Tone }[] = [
-  { label: "Not yet due", tone: "ok" },
-  { label: "1–15 days", tone: "warn" },
-  { label: "16–30 days", tone: "late" },
-  { label: "31+ days", tone: "accent" },
+  { label: "Not due yet", tone: "ok" },
+  { label: "1–15 days late", tone: "warn" },
+  { label: "16–30 days late", tone: "late" },
+  { label: "31+ days late", tone: "accent" },
 ];
+
+const VIA_LABEL: Record<Instalment["via"], string> = {
+  "Razorpay EMI link": "Razorpay pay link",
+  "UPI Autopay": "UPI autopay",
+  "Bajaj Finserv": "Bajaj Finserv loan",
+  "NACH mandate": "Bank auto-debit",
+};
+const STATUS_LABEL: Record<Payment["status"], string> = { Settled: "In bank", Captured: "Received", Refunded: "Refunded", Failed: "Failed" };
+const statusTone = (s: Payment["status"]): Tone => (s === "Settled" ? "ok" : s === "Captured" ? "info" : s === "Refunded" ? "warn" : "late");
+const METHOD_LABEL: Record<Payment["method"], string> = { UPI: "UPI", Card: "Card", Netbanking: "Net banking", EMI: "EMI", NACH: "Bank auto-debit" };
+
+const RANGE_LABEL: Record<Range, string> = { "7D": "Last 7 days", MTD: "This month", "30D": "Last 30 days", "90D": "Last 90 days" };
+const RANGE_OPTIONS: { value: Range; label: string }[] = [
+  { value: "7D", label: "7 days" },
+  { value: "MTD", label: "This month" },
+  { value: "30D", label: "30 days" },
+  { value: "90D", label: "90 days" },
+];
+
+type MoneyTab = "due" | "payments" | "projects";
+type DueFilter = "Late" | "Due soon" | "All";
 
 /* ============================================================ */
 
@@ -226,7 +252,8 @@ export default function RevenueCenter() {
   const [range, setRange] = React.useState<Range>("MTD");
   const [series, setSeries] = React.useState<"Both" | "Booked" | "Collected">("Both");
   const [instalments, setInstalments] = React.useState(seedInstalments);
-  const [emiFilter, setEmiFilter] = React.useState<"Overdue" | "Due in 14 days" | "All">("Overdue");
+  const [emiFilter, setEmiFilter] = React.useState<DueFilter>("Late");
+  const [moneyTab, setMoneyTab] = React.useState<MoneyTab>("due");
   const [payment, setPayment] = React.useState<Payment | null>(null);
   const [stage, setStage] = React.useState<LeadStage | null>(null);
   const [build, setBuild] = React.useState<ClientBuild | null>(null);
@@ -245,6 +272,7 @@ export default function RevenueCenter() {
   const collectedPrev = sum(slice(collected, end - 2 * len, end - len));
   const pct = (a: number, b: number) => (b ? `${a >= b ? "+" : ""}${(((a - b) / b) * 100).toFixed(1)}%` : undefined);
   const scale = bookedR / BOOKED_MTD;
+  const rangeLabel = RANGE_LABEL[range];
 
   const chartLen = Math.max(len, 14);
   const labels = DAYS.slice(end - chartLen).map((d) => d.label);
@@ -254,10 +282,11 @@ export default function RevenueCenter() {
     ...(series !== "Booked" ? [{ name: "Collected", data: collected.slice(end - chartLen), tone: "ok" as Tone }] : []),
   ];
 
-  /* ----- receivables ----- */
+  /* ----- money still to come in ----- */
   const openInst = instalments.filter((i) => i.dueIn !== 999);
   const emiOutstanding = sum(openInst.map((i) => i.amount));
   const overdue = openInst.filter((i) => i.dueIn < 0);
+  const dueSoon = openInst.filter((i) => i.dueIn >= 0 && i.dueIn <= 14);
   const buildRows = clientBuilds.map((b) => {
     const ms = milestonesOf(b);
     const next = ms.find((m) => m.state !== "Paid");
@@ -266,7 +295,7 @@ export default function RevenueCenter() {
   const dfyOutstanding = sum(buildRows.map((r) => r.open));
   const invoiceable = buildRows.filter((r) => r.next?.state === "Invoiceable" && !raised[r.b.id]);
 
-  /* ----- pipeline from the live CRM ----- */
+  /* ----- deals in progress, live from the call list ----- */
   const pipeline = OPEN_STAGES.map((s) => {
     const list = hq.leads.filter((l) => l.stage === s);
     const value = sum(list.map((l) => l.value));
@@ -288,7 +317,7 @@ export default function RevenueCenter() {
   const gapValue = sum(gapLeads.map((l) => l.value));
   const gapExpected = sum(gapLeads.map((l) => Math.round(l.value * Math.min(0.9, l.score / 100))));
 
-  /* ----- advisors ----- */
+  /* ----- salespeople ----- */
   const prorate = Math.min(1, len / 31);
   const board = salesTeam
     .map((p) => {
@@ -305,35 +334,38 @@ export default function RevenueCenter() {
     if (!list.length) return;
     setInstalments((cur) => cur.map((i) => (ids.includes(i.id) ? { ...i, lastReminder: "Today" } : i)));
     const total = sum(list.map((i) => i.amount));
-    hq.log(`sent ${list.length} EMI reminder${list.length > 1 ? "s" : ""} with Razorpay links (${rupees(total)})`, "warn");
-    hq.notify({ kind: "payment", title: list.length > 1 ? `${list.length} payment reminders sent` : `Reminder sent to ${list[0].name}`, body: `WhatsApp + email with a Razorpay pay link, ${rupees(total)} outstanding. Collections agent will follow up in 48 h.`, href: "/hq/revenue" });
+    hq.log(`sent ${list.length} payment reminder${list.length > 1 ? "s" : ""} with Razorpay pay links (${rupees(total)})`, "warn");
+    hq.notify({ kind: "payment", title: list.length > 1 ? `${list.length} payment reminders sent` : `Reminder sent to ${list[0].name}`, body: `WhatsApp and email with a Razorpay pay link for ${rupees(total)}. AI will follow up in 2 days if it's still unpaid.`, href: "/hq/revenue" });
   }
   function markPaid(i: Instalment) {
     setInstalments((cur) => cur.map((x) => (x.id === i.id ? { ...x, dueIn: 999 } : x)));
-    hq.log(`marked ${i.name}'s ${programById[i.program].short} instalment ${i.n}/${i.of} as paid (${rupees(i.amount)})`, "ok");
-    toast.success(`${i.id} reconciled`, { description: `${rupees(i.amount)} matched to a Razorpay settlement.` });
+    hq.log(`marked ${i.name}'s ${programById[i.program].short} payment ${i.n} of ${i.of} as paid (${rupees(i.amount)})`, "ok");
+    toast.success(`${i.name}'s payment marked as paid`, { description: `${rupees(i.amount)} matched to a Razorpay payment.` });
   }
   function raiseInvoice(row: (typeof buildRows)[number]) {
     if (!row.next) return;
     setRaised((cur) => ({ ...cur, [row.b.id]: true }));
-    hq.log(`raised milestone invoice "${row.next.name}" for ${row.b.client} (${rupees(row.next.amount)})`, "accent");
-    hq.notify({ kind: "payment", title: `Invoice raised: ${row.b.client.split(",")[0]}`, body: `${row.next.name}, ${rupees(row.next.amount)} + GST. Razorpay link sent to the client's finance contact.`, href: "/hq/revenue" });
+    hq.log(`sent the "${row.next.name}" invoice to ${row.b.client} (${rupees(row.next.amount)})`, "accent");
+    hq.notify({ kind: "payment", title: `Invoice sent: ${row.b.client.split(",")[0]}`, body: `${row.next.name}, ${rupees(row.next.amount)} + GST. Razorpay pay link sent to the client's accounts contact.`, href: "/hq/revenue" });
   }
   function openGapInCrm() {
     gapLeads.forEach((l) => hq.updateLead(l.id, (cur) => ({ tags: cur.tags.includes("Gap closer") ? cur.tags : [...cur.tags, "Gap closer"], followUpIn: Math.min(cur.followUpIn, 4) })));
     hq.log(`tagged ${gapLeads.length} proposals "Gap closer" to close the ${rupees(gap)} October gap`, "accent");
-    hq.notify({ kind: "agent", title: "6 gap-closing proposals queued", body: `Tagged in the CRM and pulled to the top of today's dial queue. Worth ${rupees(gapValue)} at list.`, href: "/hq/crm" }, { toast: false });
-    toast.success("Opening in Calling CRM", { description: `${gapLeads.length} leads tagged "Gap closer".` });
+    hq.notify({ kind: "agent", title: `${gapLeads.length} deals moved to the top of today's calls`, body: `Tagged "Gap closer" and moved to the top of the call list. Worth ${rupees(gapValue)} in full.`, href: "/hq/crm" }, { toast: false });
+    toast.success("Opening Call List", { description: `${gapLeads.length} deals tagged "Gap closer".` });
     router.push(`${hqHref("crm")}?focus=${gapLeads.map((l) => l.id).join(",")}`);
+  }
+  function showDue() {
+    setMoneyTab("due");
+    document.getElementById("collections")?.scrollIntoView({ behavior: "smooth" });
   }
 
   /* ----- columns ----- */
   const emiShown = openInst
-    .filter((i) => (emiFilter === "Overdue" ? i.dueIn < 0 : emiFilter === "Due in 14 days" ? i.dueIn >= 0 && i.dueIn <= 14 : true))
+    .filter((i) => (emiFilter === "Late" ? i.dueIn < 0 : emiFilter === "Due soon" ? i.dueIn >= 0 && i.dueIn <= 14 : true))
     .sort((a, b) => a.dueIn - b.dueIn);
 
   const payColumns: Column<Payment>[] = [
-    { key: "id", label: "Razorpay ID", render: (r) => <span className="font-mono text-[11.5px]">{r.id}</span> },
     {
       key: "who",
       label: "Customer",
@@ -346,45 +378,43 @@ export default function RevenueCenter() {
       ),
     },
     { key: "prog", label: "Program", render: (r) => <ProgramTag id={r.program} /> },
-    { key: "method", label: "Method", wide: true, render: (r) => <span className="text-d-mute">{r.method}</span> },
+    { key: "method", label: "Paid by", wide: true, render: (r) => <span className="text-d-mute">{METHOD_LABEL[r.method]}</span> },
     { key: "at", label: "When", wide: true, render: (r) => <span className="whitespace-nowrap text-[12px] text-d-mute">{r.at}</span> },
-    { key: "status", label: "Status", render: (r) => <Pill tone={r.status === "Settled" ? "ok" : r.status === "Captured" ? "info" : r.status === "Refunded" ? "warn" : "late"}>{r.status}</Pill> },
-    { key: "amt", label: "Amount", align: "right", sort: (r) => r.amount, render: (r) => <span className={`tnum font-mono font-medium ${r.status === "Refunded" || r.status === "Failed" ? "text-d-mute line-through" : ""}`}>₹{r.amount.toLocaleString("en-IN")}</span> },
+    { key: "status", label: "Status", render: (r) => <Pill tone={statusTone(r.status)}>{STATUS_LABEL[r.status]}</Pill> },
+    { key: "amt", label: "Amount", align: "right", sort: (r) => r.amount, render: (r) => <span className={`tnum font-medium ${r.status === "Refunded" || r.status === "Failed" ? "text-d-mute line-through" : ""}`}>₹{r.amount.toLocaleString("en-IN")}</span> },
   ];
 
   const settledToday = payments.filter((p) => p.at.startsWith("Today") && p.status !== "Failed");
+  const bestDay = Math.max(...booked.slice(end - len));
+
+  const moneySub =
+    moneyTab === "due"
+      ? `${openInst.length} payments still to come in, worth ${rupees(emiOutstanding)}. ${overdue.length} are late.`
+      : moneyTab === "payments"
+        ? `${settledToday.length} payments today worth ${rupees(sum(settledToday.map((p) => p.amount)))}. Click a row to see its GST invoice.`
+        : `${clientBuilds.length} client projects with ${rupees(dfyOutstanding)} still to bill or collect.`;
 
   return (
     <div>
       <PageHeader
-        kicker="Revenue"
-        icon={IndianRupee}
-        title="Revenue Center"
-        sub="Bookings, collections, pipeline and forecast across every program. Razorpay settles into this view every 15 minutes."
+        icon={hqModuleById.revenue.icon}
+        title="Revenue"
+        sub="Money booked, money collected, and what's still to come."
         actions={
           <>
-            <Segmented options={["7D", "MTD", "30D", "90D"] as const} value={range} onChange={setRange} />
-            <Btn icon={Download} onClick={() => { hq.log(`exported revenue ledger (${range}) for Sahil`, "info"); toast.success("Ledger exported", { description: `revenue-${range.toLowerCase()}-20oct.xlsx with GST split, ready for Tally.` }); }}>Export</Btn>
-            <Btn variant="solid" icon={Sparkles} onClick={() => hq.openAsk("Why is collected revenue lagging bookings this month, and who owes us the most?")}>Ask about revenue</Btn>
+            <Segmented options={RANGE_OPTIONS} value={range} onChange={setRange} />
+            <Btn icon={Download} onClick={() => { hq.log(`downloaded the revenue sheet (${rangeLabel.toLowerCase()}) for Sahil`, "info"); toast.success("Revenue sheet downloaded", { description: `revenue-${range.toLowerCase()}-20oct.xlsx, with GST split out and ready for Tally.` }); }}>Download</Btn>
+            <Btn variant="solid" icon={Sparkles} onClick={() => hq.openAsk("Why is collected revenue lagging bookings this month, and who owes us the most?")}>Ask AI</Btn>
           </>
         }
       />
 
-      {/* Hero */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.35fr)]">
-        <Metric label={`Booked · ${range}`} value={rupees(bookedR)} delta={pct(bookedR, bookedPrev)} hint={range === "MTD" ? "vs the 20 days before" : "vs previous period"} />
-        <Metric label={`Collected · ${range}`} value={rupees(collectedR)} delta={pct(collectedR, collectedPrev)} hint={`${Math.round((collectedR / bookedR) * 100)}% of booked has landed`} />
-        <Metric label="Outstanding" value={rupees(emiOutstanding + dfyOutstanding)} delta={`${overdue.length} overdue`} good={false} hint={`${rupees(emiOutstanding)} EMIs · ${rupees(dfyOutstanding)} builds`} onClick={() => document.getElementById("collections")?.scrollIntoView({ behavior: "smooth" })} />
-        <Metric label="October forecast" value={rupees(FORECAST)} delta={`-${rupees(gap)}`} good={false} hint="vs ₹60 L target" />
-        <div className="desk-card flex items-center gap-4 px-4 py-3">
-          <div className="shrink-0">
-            <Gauge value={(FORECAST / TARGET) * 100} size={112} tone="warn" />
-          </div>
-          <div className="min-w-0 text-[12.5px]">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-d-mute">Pace to target</p>
-            <p className="mt-1 leading-snug">Booked {rupees(BOOKED_MTD)} in 20 days. Need {rupees(Math.round((TARGET - BOOKED_MTD) / DAYS_LEFT))}/day for the last {DAYS_LEFT}.</p>
-          </div>
-        </div>
+      {/* Key numbers */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Metric label={`Booked · ${rangeLabel.toLowerCase()}`} value={rupees(bookedR)} delta={pct(bookedR, bookedPrev)} hint={range === "MTD" ? "vs the 20 days before" : "vs the period before"} />
+        <Metric label={`Collected · ${rangeLabel.toLowerCase()}`} value={rupees(collectedR)} delta={pct(collectedR, collectedPrev)} hint={`${Math.round((collectedR / bookedR) * 100)}% of what we booked is in the bank`} />
+        <Metric label="Still to collect" value={rupees(emiOutstanding + dfyOutstanding)} delta={`${overdue.length} late`} good={false} hint={`${rupees(emiOutstanding)} instalments · ${rupees(dfyOutstanding)} client projects`} onClick={showDue} />
+        <Metric label="Expected by month end" value={rupees(FORECAST)} delta={`-${rupees(gap)}`} good={false} hint={`Target ₹60 L · need ${rupees(Math.round((TARGET - BOOKED_MTD) / DAYS_LEFT))} a day`} />
       </div>
 
       {/* AI forecast */}
@@ -392,37 +422,36 @@ export default function RevenueCenter() {
         className="mt-4"
         title={
           <span className="flex flex-wrap items-center gap-2">
-            On current pace October lands at {rupees(FORECAST)}, {rupees(gap)} short of target <AIMark label="Forecast agent" />
+            We&apos;re on track for {rupees(FORECAST)} this month, {rupees(gap)} short of target <AIMark label="AI forecast" />
           </span>
         }
         action={
           <>
-            <Btn size="sm" variant="solid" icon={ArrowUpRight} onClick={openGapInCrm}>Open the 6 in CRM</Btn>
-            <Btn size="sm" icon={Target} onClick={() => setGapOpen(true)}>See the math</Btn>
-            <Btn size="sm" variant="ghost" onClick={() => hq.openAsk("Which 6 proposals close the October revenue gap, and what's the best next step on each?")}>Ask why</Btn>
+            <Btn size="sm" variant="solid" icon={ArrowUpRight} onClick={openGapInCrm}>Open these {gapLeads.length} in Call List</Btn>
+            <Btn size="sm" onClick={() => setGapOpen(true)}>See how we worked it out</Btn>
+            <Btn size="sm" variant="ghost" onClick={() => hq.openAsk("Which 6 proposals close the October revenue gap, and what's the best next step on each?")}>Ask AI why</Btn>
           </>
         }
       >
-        Booked {rupees(BOOKED_MTD)} so far; the Batch 14 spike (15–17 Oct) has faded to a {rupees(RUN_RATE)}/day run rate, worth {rupees(RUN_RATE * DAYS_LEFT)} by month end, plus {rupees(FORECAST - BOOKED_MTD - RUN_RATE * DAYS_LEFT)} expected from weighted pipeline. These {gapLeads.length} proposals are worth {rupees(gapValue)} at list ({rupees(gapExpected)} score-weighted) and close the gap if
-        {" "}{gapLeads.slice(0, 3).map((l) => l.name.split(" ")[0]).join(", ")} and one more sign before 31 Oct. Diwali falls on 8 Nov: last year owners went quiet from Dhanteras onward, so anything not signed by 28 Oct likely slips to mid-November.
+        {rupees(BOOKED_MTD)} is booked so far. Since the Batch 14 workshop rush (15–17 Oct), sales have settled at about {rupees(RUN_RATE)} a day. {gapLeads.length} open proposals worth {rupees(gapValue)} ({rupees(gapExpected)} likely) close the gap if{" "}
+        {gapLeads.slice(0, 3).map((l) => l.name.split(" ")[0]).join(", ")} and one more sign before 31 Oct. Diwali is on 8 Nov and owners go quiet from Dhanteras, so aim to close by 28 Oct.
       </AgentNote>
 
       {/* Over time + by program */}
-      <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <Panel
-          title="Revenue over time"
-          sub={`Daily, last ${chartLen} days. Marker is Batch 14 day 2.`}
+          title="Booked and collected, day by day"
+          sub={`Last ${chartLen} days. The marker shows the Batch 14 workshop.`}
           action={<Segmented size="sm" options={["Both", "Booked", "Collected"] as const} value={series} onChange={setSeries} />}
         >
           <AreaChart series={chartSeries} labels={labels} height={250} format={(v) => rupees(v)} marker={markerIdx >= 0 ? { index: markerIdx, label: "Batch 14" } : undefined} />
-          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-d-line pt-3 text-[12.5px]">
-            <MiniStat label="Best day" value={rupees(Math.max(...booked.slice(end - len)))} sub={DAYS[end - len + booked.slice(end - len).indexOf(Math.max(...booked.slice(end - len)))].label} />
-            <MiniStat label="Avg / day booked" value={rupees(Math.round(bookedR / len))} sub={`${len} days`} />
-            <MiniStat label="Collection ratio" value={`${Math.round((collectedR / bookedR) * 100)}%`} sub="collected ÷ booked" />
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-d-line pt-3">
+            <MiniStat label="Best day" value={rupees(bestDay)} sub={DAYS[end - len + booked.slice(end - len).indexOf(bestDay)].label} />
+            <MiniStat label="Booked per day, on average" value={rupees(Math.round(bookedR / len))} sub={`Over ${len} days`} />
           </div>
         </Panel>
 
-        <Panel title="By program" sub={`${range} bookings, ${rupees(bookedR)}`}>
+        <Panel title="Sales by program" sub={`${rangeLabel} · ${rupees(bookedR)} booked`}>
           <div className="flex h-3 overflow-hidden rounded-full">
             {PROGRAM_MTD.map((p) => (
               <span key={p.id} className="desk-growx h-full" style={{ width: `${(p.amount / BOOKED_MTD) * 100}%`, background: programById[p.id].color }} title={programById[p.id].short} />
@@ -439,72 +468,70 @@ export default function RevenueCenter() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{prog.short}</span>
                     <span className="block text-[11.5px] text-d-mute">
-                      {p.id === "workshop" ? `${units.toLocaleString("en-IN")} seats at ₹51` : `${units} ${p.id === "dfy" ? "builds" : "enrolments"} · list ${rupees(prog.price)}`}
+                      {p.id === "workshop" ? `${units.toLocaleString("en-IN")} seats at ₹51` : `${units} ${p.id === "dfy" ? "projects" : "sign-ups"} · price ${rupees(prog.price)}`}
                     </span>
                   </span>
-                  <span className="tnum font-mono text-[12.5px] font-medium">{rupees(amount)}</span>
-                  <span className="tnum w-10 text-right font-mono text-[11.5px] text-d-mute">{Math.round((p.amount / BOOKED_MTD) * 100)}%</span>
+                  <span className="tnum text-[12.5px] font-medium">{rupees(amount)}</span>
+                  <span className="tnum w-10 text-right text-[11.5px] text-d-mute">{Math.round((p.amount / BOOKED_MTD) * 100)}%</span>
                 </li>
               );
             })}
           </ul>
           <p className="mt-4 flex items-start gap-2 rounded-xl bg-d-sunk px-3 py-2.5 text-[12.5px] leading-snug">
             <AIMark className="mt-px shrink-0" />
-            Accelerator plus done-for-you make up 53% of bookings. Systems is converting at its best rate since July: 6 enrolments from 41 calls.
+            Accelerator and done-for-you bring in 53% of sales. Systems is selling better than any month since July: 6 sign-ups from 41 calls.
           </p>
         </Panel>
       </div>
 
-      {/* Advisors + pipeline */}
+      {/* Salespeople + deals in progress */}
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Panel title="By advisor" sub={range === "MTD" ? "Month to date vs monthly target" : `${range} vs prorated target`} action={<Btn size="sm" variant="ghost" onClick={() => router.push(hqHref("sales-reports"))}>Day reports</Btn>}>
+        <Panel title="By salesperson" sub={range === "MTD" ? "Booked this month vs their monthly target. Click a name for details." : `${rangeLabel} vs their target for the same period`} action={<Btn size="sm" variant="ghost" onClick={() => router.push(hqHref("sales-reports"))}>Sales Reports</Btn>}>
           <ol className="space-y-3">
-            {board.map((r, i) => (
+            {board.map((r) => (
               <li key={r.p.id}>
                 <button type="button" onClick={() => setAdvisor(r.p.id)} className="flex w-full items-center gap-3 rounded-xl px-1 py-0.5 text-left hover:bg-d-sunk/60">
-                  <span className="tnum w-4 font-mono text-[12px] text-d-mute">{i + 1}</span>
                   <PersonAvatar id={r.p.id} size={30} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2 text-[13px]">
                       <span className="truncate font-medium">{r.p.name} <span className="font-normal text-d-mute">· {r.deals} deals</span></span>
-                      <span className="tnum shrink-0 font-mono text-[12.5px]">{rupees(r.amount)} <span className="text-d-mute">/ {rupees(r.target)}</span></span>
+                      <span className="tnum shrink-0 text-[12.5px]">{rupees(r.amount)} <span className="text-d-mute">of {rupees(r.target)}</span></span>
                     </span>
                     <span className="mt-1.5 flex items-center gap-2">
                       <Meter value={r.pct * 100} tone={r.pct >= 0.7 ? "ok" : r.pct >= 0.45 ? "warn" : "late"} />
-                      <span className="tnum w-10 shrink-0 text-right font-mono text-[11.5px] text-d-mute">{Math.round(r.pct * 100)}%</span>
+                      <span className="tnum w-10 shrink-0 text-right text-[11.5px] text-d-mute">{Math.round(r.pct * 100)}%</span>
                     </span>
                   </span>
                 </button>
               </li>
             ))}
             <li className="flex items-center gap-3 border-t border-d-line px-1 pt-3 text-[13px]">
-              <span className="w-4" />
               <PersonAvatar name="Online" size={30} />
-              <span className="flex-1 text-d-mute">Direct checkout (workshop page, no advisor)</span>
-              <span className="tnum font-mono text-[12.5px]">{rupees(Math.round(DIRECT_MTD * scale))}</span>
+              <span className="flex-1 text-d-mute">Bought online, no salesperson</span>
+              <span className="tnum text-[12.5px]">{rupees(Math.round(DIRECT_MTD * scale))}</span>
             </li>
           </ol>
         </Panel>
 
-        <Panel title="Pipeline by stage" sub={`Live from the CRM · ${hq.leads.filter((l) => OPEN_STAGES.includes(l.stage)).length} open leads`} live>
+        <Panel title="Deals in progress" sub={`Live from the Call List · ${hq.leads.filter((l) => OPEN_STAGES.includes(l.stage)).length} open leads. Click a stage to see them.`} live>
           <div className="mb-4 grid grid-cols-3 gap-3">
-            <MiniStat label="Open pipeline" value={rupees(pipeTotal)} sub="at list price" />
-            <MiniStat label="Weighted" value={rupees(pipeWeighted)} sub="stage probability" />
+            <MiniStat label="Full value" value={rupees(pipeTotal)} sub="if every deal closed" />
+            <MiniStat label="Likely value" value={rupees(pipeWeighted)} sub="based on each stage's odds" />
             <MiniStat label="Won this month" value={String(wonMTD.length)} sub={rupees(sum(wonMTD.map((l) => l.value)))} />
           </div>
           <ul className="space-y-2">
             {pipeline.map((p) => (
               <li key={p.stage}>
                 <button type="button" onClick={() => setStage(p.stage)} className="group grid w-full grid-cols-[96px_minmax(0,1fr)_112px] items-center gap-3 text-left text-[12.5px]">
-                  <span className="truncate font-medium">{p.stage}</span>
+                  <span className="truncate font-medium">{stageName(p.stage)}</span>
                   <span className="relative h-7 overflow-hidden rounded-md bg-d-sunk">
                     <span className="desk-growx absolute inset-y-0 left-0 rounded-md bg-[color-mix(in_oklab,var(--d-accent)_22%,var(--d-panel))]" style={{ width: `${(p.value / pipeMax) * 100}%` }} />
                     <span className="desk-growx absolute inset-y-0 left-0 rounded-md bg-d-accent" style={{ width: `${(p.weighted / pipeMax) * 100}%` }} />
-                    <span className="absolute inset-y-0 left-2 flex items-center font-mono text-[11px] text-d-ink mix-blend-normal">
-                      <span className="rounded bg-d-panel/85 px-1">{p.count} · {Math.round((STAGE_WEIGHT[p.stage] ?? 0) * 100)}%</span>
+                    <span className="absolute inset-y-0 left-2 flex items-center text-[11px] text-d-ink">
+                      <span className="rounded bg-d-panel/85 px-1">{p.count} leads · {Math.round((STAGE_WEIGHT[p.stage] ?? 0) * 100)}% odds</span>
                     </span>
                   </span>
-                  <span className="tnum whitespace-nowrap text-right font-mono">
+                  <span className="tnum whitespace-nowrap text-right">
                     <span className="block">{rupees(p.weighted)}</span>
                     <span className="block text-[11px] text-d-mute">of {rupees(p.value)}</span>
                   </span>
@@ -513,146 +540,182 @@ export default function RevenueCenter() {
             ))}
           </ul>
           <p className="mt-3 flex items-center gap-3 text-[11.5px] text-d-mute">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-d-accent" /> weighted</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-[color-mix(in_oklab,var(--d-accent)_22%,var(--d-panel))]" /> list value</span>
-            <span className="ml-auto">Click a stage for its leads</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-d-accent" /> Likely value</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-[color-mix(in_oklab,var(--d-accent)_22%,var(--d-panel))]" /> Full value</span>
           </p>
         </Panel>
       </div>
 
-      {/* Collections */}
+      {/* Money to collect: payments due, recent payments, client projects */}
       <section id="collections" className="mt-4 scroll-mt-24">
         <Panel
-          title="Collections and EMI schedule"
-          sub={`${openInst.length} open instalments · ${rupees(emiOutstanding)} · ${overdue.length} overdue worth ${rupees(sum(overdue.map((i) => i.amount)))}`}
+          title="Money coming in"
+          sub={moneySub}
           action={
-            <>
-              <Segmented size="sm" options={["Overdue", "Due in 14 days", "All"] as const} value={emiFilter} onChange={setEmiFilter} />
-              <Btn size="sm" variant="solid" icon={BellRing} disabled={!overdue.length} onClick={() => remind(overdue.map((i) => i.id))}>Remind all overdue</Btn>
-            </>
+            <Segmented
+              size="sm"
+              value={moneyTab}
+              onChange={setMoneyTab}
+              options={[
+                { value: "due", label: "Payments due", count: openInst.length },
+                { value: "payments", label: "Recent payments", count: payments.length },
+                { value: "projects", label: "Client projects", count: clientBuilds.length },
+              ]}
+            />
           }
         >
-          <AgingBar buckets={BUCKETS.map((b) => ({ ...b, value: sum(openInst.filter((i) => bucketOf(i.dueIn) === b.label).map((i) => i.amount)) }))} format={(v) => rupees(v)} />
-          <div className="desk-scroll -mx-5 mt-4 overflow-x-auto px-5">
-            <table className="w-full min-w-[760px] border-collapse text-[13px]">
-              <thead>
-                <tr className="border-b border-d-line text-left text-[11.5px] text-d-mute">
-                  <th className="pb-2 pr-3 font-medium">Student</th>
-                  <th className="pb-2 pr-3 font-medium">Program</th>
-                  <th className="pb-2 pr-3 font-medium">Instalment</th>
-                  <th className="pb-2 pr-3 font-medium">Via</th>
-                  <th className="pb-2 pr-3 font-medium">Due</th>
-                  <th className="pb-2 pr-3 font-medium">Owner</th>
-                  <th className="pb-2 pr-3 text-right font-medium">Amount</th>
-                  <th className="pb-2 text-right font-medium" />
-                </tr>
-              </thead>
-              <tbody>
-                {emiShown.map((i) => (
-                  <tr key={i.id} className="border-b border-d-line/70 last:border-0">
-                    <td className="py-2.5 pr-3">
-                      <span className="block font-medium">{i.name}</span>
-                      <span className="block text-[11.5px] text-d-mute">{i.business} · {i.city}</span>
-                    </td>
-                    <td className="py-2.5 pr-3"><ProgramTag id={i.program} /></td>
-                    <td className="py-2.5 pr-3 font-mono text-[12px]">{i.n} of {i.of}</td>
-                    <td className="py-2.5 pr-3 text-[12px] text-d-mute">{i.via}</td>
-                    <td className="py-2.5 pr-3">
-                      {i.dueIn < 0 ? <Pill tone={i.dueIn < -15 ? "late" : "warn"} mono>{-i.dueIn}d overdue</Pill> : <Pill tone="ok" mono>in {i.dueIn}d</Pill>}
-                      {i.lastReminder && <span className="mt-0.5 block text-[11px] text-d-mute">reminded {i.lastReminder}</span>}
-                    </td>
-                    <td className="py-2.5 pr-3"><PersonChip id={i.owner} /></td>
-                    <td className="tnum py-2.5 pr-3 text-right font-mono font-medium">₹{i.amount.toLocaleString("en-IN")}</td>
-                    <td className="py-2.5 text-right">
-                      <span className="inline-flex gap-1.5">
-                        <Btn size="sm" icon={MessageCircle} disabled={i.lastReminder === "Today"} onClick={() => remind([i.id])}>{i.lastReminder === "Today" ? "Sent" : "Remind"}</Btn>
-                        <Btn size="sm" variant="ghost" onClick={() => markPaid(i)}>Mark paid</Btn>
+          {moneyTab === "due" && (
+            <div className="desk-rise">
+              <AgingBar buckets={BUCKETS.map((b) => ({ ...b, value: sum(openInst.filter((i) => bucketOf(i.dueIn) === b.label).map((i) => i.amount)) }))} format={(v) => rupees(v)} />
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <Segmented
+                  size="sm"
+                  value={emiFilter}
+                  onChange={setEmiFilter}
+                  options={[
+                    { value: "Late", label: "Late", count: overdue.length },
+                    { value: "Due soon", label: "Due in 14 days", count: dueSoon.length },
+                    { value: "All", label: "All", count: openInst.length },
+                  ]}
+                />
+                <Btn size="sm" variant="solid" icon={BellRing} disabled={!overdue.length} onClick={() => remind(overdue.map((i) => i.id))}>Send reminders to all {overdue.length} late</Btn>
+              </div>
+              <div className="desk-scroll -mx-5 mt-3 overflow-x-auto px-5">
+                <table className="w-full min-w-[720px] border-collapse text-[13px]">
+                  <thead>
+                    <tr className="border-b border-d-line text-left text-[12px] text-d-mute">
+                      <th className="pb-2 pr-3 font-medium">Customer</th>
+                      <th className="pb-2 pr-3 font-medium">Program</th>
+                      <th className="pb-2 pr-3 font-medium">Payment</th>
+                      <th className="pb-2 pr-3 font-medium">Due</th>
+                      <th className="pb-2 pr-3 font-medium">Owner</th>
+                      <th className="pb-2 pr-3 text-right font-medium">Amount</th>
+                      <th className="pb-2 text-right font-medium"><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {emiShown.map((i) => (
+                      <tr key={i.id} className="border-b border-d-line/70 last:border-0">
+                        <td className="py-2.5 pr-3">
+                          <span className="block font-medium">{i.name}</span>
+                          <span className="block text-[11.5px] text-d-mute">{i.business} · {i.city}</span>
+                        </td>
+                        <td className="py-2.5 pr-3"><ProgramTag id={i.program} /></td>
+                        <td className="py-2.5 pr-3">
+                          <span className="block text-[12.5px]">{i.n} of {i.of}</span>
+                          <span className="block text-[11.5px] text-d-mute">{VIA_LABEL[i.via]}</span>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          {i.dueIn < 0 ? <Pill tone={i.dueIn < -15 ? "late" : "warn"}>{-i.dueIn} days late</Pill> : <Pill tone="ok">Due in {i.dueIn} days</Pill>}
+                          {i.lastReminder && <span className="mt-0.5 block text-[11px] text-d-mute">Reminded {i.lastReminder.toLowerCase() === "today" ? "today" : i.lastReminder}</span>}
+                        </td>
+                        <td className="py-2.5 pr-3"><PersonChip id={i.owner} /></td>
+                        <td className="tnum py-2.5 pr-3 text-right font-medium">₹{i.amount.toLocaleString("en-IN")}</td>
+                        <td className="py-2.5 text-right">
+                          <span className="inline-flex gap-1.5">
+                            <Btn size="sm" icon={MessageCircle} disabled={i.lastReminder === "Today"} onClick={() => remind([i.id])}>{i.lastReminder === "Today" ? "Reminder sent" : "Send reminder"}</Btn>
+                            <Btn size="sm" variant="ghost" onClick={() => markPaid(i)}>Mark as paid</Btn>
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!emiShown.length && <p className="py-8 text-center text-[13px] text-d-mute">Nothing to chase here. Every payment in this view is paid.</p>}
+              </div>
+              <AgentNote className="mt-4">
+                Reminders sent before 11 AM on a weekday get paid 2.3× faster than evening ones. Harish Patel (38 days late) has opened the last two pay links without paying, so a call from Sneha will work better than a fourth WhatsApp.
+                {" "}
+                <button type="button" className="font-medium text-d-accent underline-offset-2 hover:underline" onClick={() => { hq.addTask({ title: "Call Harish Patel about his late Accelerator payment (2 of 3, ₹25,000, 38 days late)", owner: "sneha", status: "Todo", priority: "P1", due: "Today", dueIn: 0, area: "Finance", aiDrafted: true }); hq.log("created a task for Sneha to call Harish Patel about his late payment", "accent"); toast.success("Task created for Sneha", { description: "Due today. You'll find it in Tasks." }); }}>
+                  Create a task for Sneha
+                </button>
+              </AgentNote>
+            </div>
+          )}
+
+          {moneyTab === "payments" && (
+            <div className="desk-rise">
+              <DataTable
+                rows={payments}
+                columns={payColumns}
+                rowKey={(r) => r.id}
+                search={(r) => `${r.id} ${r.name} ${r.business} ${r.invoice} ${programById[r.program].short}`}
+                searchPlaceholder="Search name, invoice or payment ID"
+                filter={{ get: (r) => STATUS_LABEL[r.status], options: ["In bank", "Received", "Refunded", "Failed"] }}
+                onRow={setPayment}
+                pageSize={8}
+                dense
+              />
+            </div>
+          )}
+
+          {moneyTab === "projects" && (
+            <div className="desk-rise">
+              <ul className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                {buildRows.map((r) => (
+                  <li key={r.b.id} className="border-b border-d-line pb-3">
+                    <div className="flex items-start gap-3">
+                      <button type="button" onClick={() => setBuild(r.b)} className="min-w-0 flex-1 text-left">
+                        <span className="flex items-center gap-2 text-[13px] font-medium">
+                          <span className="truncate">{r.b.client}</span>
+                          {r.b.health !== "On track" && <Pill tone={r.b.health === "Blocked" ? "late" : "warn"}>{r.b.health === "Blocked" ? "Stuck" : r.b.health}</Pill>}
+                        </span>
+                        <span className="mt-1.5 flex gap-1">
+                          {r.ms.map((m) => (
+                            <span key={m.name} className="h-1.5 flex-1 rounded-full" style={{ flexGrow: m.amount, background: m.state === "Paid" ? "var(--d-ok)" : m.state === "Invoiceable" ? "var(--d-warn)" : "var(--d-sunk)" }} title={`${m.name}: ${MILESTONE_LABEL[m.state]}`} />
+                          ))}
+                        </span>
+                        <span className="mt-1 block text-[11.5px] text-d-mute">
+                          {r.next ? <>Next bill: {r.next.name} · {rupees(r.next.amount)}</> : "Fully paid"} · {buildStageLabel[r.b.stage] ?? r.b.stage}
+                        </span>
+                      </button>
+                      <span className="shrink-0 text-right">
+                        <span className="tnum block text-[12.5px]">{rupees(r.b.paid)}<span className="text-d-mute"> of {rupees(r.b.value)}</span></span>
+                        {r.next?.state === "Invoiceable" && !raised[r.b.id] ? (
+                          <Btn size="sm" variant="soft" className="mt-1" icon={FileText} onClick={() => raiseInvoice(r)}>Send invoice</Btn>
+                        ) : raised[r.b.id] ? (
+                          <Pill tone="info" className="mt-1.5">Invoice sent</Pill>
+                        ) : null}
                       </span>
-                    </td>
-                  </tr>
+                    </div>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-            {!emiShown.length && <p className="py-8 text-center text-[13px] text-d-mute">Nothing here. Every instalment in this view is settled.</p>}
-          </div>
-          <AgentNote className="mt-4" title="Collections agent">
-            Reminders sent before 11 AM on a weekday are paid 2.3× faster than evening ones. Harish Patel (38 days) has opened the last two links without paying; it is worth a call from Sneha rather than a fourth WhatsApp.
-            {" "}
-            <button type="button" className="font-medium text-d-accent underline-offset-2 hover:underline" onClick={() => { hq.addTask({ title: "Call Harish Patel about overdue Accelerator EMI 2/3 (₹25,000, 38d)", owner: "sneha", status: "Todo", priority: "P1", due: "Today", dueIn: 0, area: "Finance", aiDrafted: true }); hq.log("created a task for Sneha to call Harish Patel about his overdue EMI", "accent"); toast.success("Task created for Sneha", { description: "Due today, in Task Manager." }); }}>
-              Create the task for Sneha
-            </button>
-          </AgentNote>
+              </ul>
+              {invoiceable.length > 0 && (
+                <AgentNote className="mt-4">
+                  {invoiceable.length} project payment{invoiceable.length > 1 ? "s are" : " is"} ready to bill but not invoiced yet: {rupees(sum(invoiceable.map((r) => r.next?.amount ?? 0)))} waiting.
+                  {" "}
+                  <button type="button" className="font-medium text-d-accent hover:underline" onClick={() => invoiceable.forEach(raiseInvoice)}>Send all {invoiceable.length} invoices</button>
+                </AgentNote>
+              )}
+            </div>
+          )}
         </Panel>
       </section>
 
-      {/* Payments + builds */}
-      <div className="mt-4 grid gap-4 grid-cols-1">
-        <Panel title="Recent payments" sub={`Razorpay · ${settledToday.length} today worth ${rupees(sum(settledToday.map((p) => p.amount)))} · click a row for the GST invoice`} icon={Receipt}>
-          <DataTable
-            rows={payments}
-            columns={payColumns}
-            rowKey={(r) => r.id}
-            search={(r) => `${r.id} ${r.name} ${r.business} ${r.invoice} ${programById[r.program].short}`}
-            searchPlaceholder="Payment ID, name or invoice"
-            filter={{ get: (r) => r.status, options: ["Settled", "Captured", "Refunded", "Failed"] }}
-            onRow={setPayment}
-            pageSize={8}
-            dense
-          />
-        </Panel>
-
-        <Panel title="Done-for-you receivables" sub={`${clientBuilds.length} builds · ${rupees(dfyOutstanding)} still to bill or collect`}>
-          <ul className="grid gap-x-8 gap-y-3 md:grid-cols-2">
-            {buildRows.map((r) => (
-              <li key={r.b.id} className="border-b border-d-line pb-3">
-                <div className="flex items-start gap-3">
-                  <button type="button" onClick={() => setBuild(r.b)} className="min-w-0 flex-1 text-left">
-                    <span className="flex items-center gap-2 text-[13px] font-medium">
-                      <span className="truncate">{r.b.client}</span>
-                      {r.b.health !== "On track" && <Pill tone={r.b.health === "Blocked" ? "late" : "warn"}>{r.b.health}</Pill>}
-                    </span>
-                    <span className="mt-1.5 flex gap-1">
-                      {r.ms.map((m) => (
-                        <span key={m.name} className="h-1.5 flex-1 rounded-full" style={{ flexGrow: m.amount, background: m.state === "Paid" ? "var(--d-ok)" : m.state === "Invoiceable" ? "var(--d-warn)" : "var(--d-sunk)" }} title={`${m.name}: ${m.state}`} />
-                      ))}
-                    </span>
-                    <span className="mt-1 block text-[11.5px] text-d-mute">
-                      {r.next ? <>Next: {r.next.name} · {rupees(r.next.amount)}</> : "Fully collected"} · {r.b.stage}
-                    </span>
-                  </button>
-                  <span className="shrink-0 text-right">
-                    <span className="tnum block font-mono text-[12.5px]">{rupees(r.b.paid)}<span className="text-d-mute"> / {rupees(r.b.value)}</span></span>
-                    {r.next?.state === "Invoiceable" && !raised[r.b.id] ? (
-                      <Btn size="sm" variant="soft" className="mt-1" icon={FileText} onClick={() => raiseInvoice(r)}>Raise invoice</Btn>
-                    ) : raised[r.b.id] ? (
-                      <Pill tone="info" className="mt-1.5">Invoice sent</Pill>
-                    ) : null}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-          {invoiceable.length > 0 && (
-            <AgentNote className="mt-4">
-              {invoiceable.length} milestone{invoiceable.length > 1 ? "s are" : " is"} billable today but not invoiced: {rupees(sum(invoiceable.map((r) => r.next?.amount ?? 0)))} sitting on the table.
-              {" "}
-              <button type="button" className="font-medium text-d-accent hover:underline" onClick={() => invoiceable.forEach(raiseInvoice)}>Raise all</button>
-            </AgentNote>
+      {/* Things AI noticed */}
+      <Panel className="mt-4" title="Things AI noticed" sub="Worth a look this week.">
+        <ul className="divide-y divide-d-line">
+          <Signal tone="late" title="More refunds than usual" body="1 Accelerator refund in 7 days (they joined the wrong program). We usually see 1 a month. The fit check was skipped on that sales call." ask="Show me refunds this quarter and what the calls had in common" />
+          <Signal tone="warn" title="Card payments failing at checkout" body="3 cards declined on 17 Oct, all HDFC OTP timeouts. Retry links went out and 1 has paid." ask="How many checkout failures did we have this week and how many recovered?" />
+          <Signal tone="ok" title="More people paying by UPI" body="UPI is 46% of October payments, up from 31% in July. Lower fees saved ₹18.4k this month." ask="What did we pay in Razorpay fees this month by method?" />
+          {!flagged && (
+            <li className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-d-warn" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold">2 payments have no invoice yet</span>
+                <span className="block text-[12.5px] leading-relaxed text-d-mute">Sahil matches Razorpay payments to Tally every Friday. 2 payments this week (₹1.4 L) don&apos;t have a matching invoice.</span>
+              </span>
+              <Btn size="sm" icon={Send} onClick={() => { setFlagged(true); hq.notify({ kind: "payment", title: "2 payments need invoices", body: "₹1.4 L came in on 17–18 Oct without matching GST invoices. Sent to Sahil.", href: "/hq/revenue" }); hq.log("told Sahil about 2 Razorpay payments with no invoice", "warn"); }}>Tell Sahil</Btn>
+            </li>
           )}
-        </Panel>
-      </div>
-
-      {/* Anomaly strip */}
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
-        <Signal tone="late" title="Refund rate up" body="1 Accelerator refund in 7 days (wrong-program join). Usual is 1 a month. Pre-sale fit check skipped on that call." ask="Show me refunds this quarter and what the calls had in common" />
-        <Signal tone="warn" title="Card failures at checkout" body="3 card declines on 17 Oct, all HDFC OTP timeouts. Retry links sent; 1 recovered." ask="How many checkout failures did we have this week and how many recovered?" />
-        <Signal tone="ok" title="UPI share rising" body="UPI is 46% of October collections, up from 31% in July. Lower fees saved ₹18.4k this month." ask="What did we pay in Razorpay fees this month by method?" />
-      </div>
+        </ul>
+      </Panel>
 
       {/* Sheets and modals */}
       <PaymentSheet payment={payment} onClose={() => setPayment(null)} />
 
-      <Sheet open={!!stage} onOpenChange={(o) => !o && setStage(null)} eyebrow="Pipeline" title={stage ?? ""} sub={stage ? `${hq.leads.filter((l) => l.stage === stage).length} leads · weighted at ${Math.round((STAGE_WEIGHT[stage] ?? 0) * 100)}%` : undefined} footer={<Btn variant="solid" icon={ArrowUpRight} onClick={() => router.push(hqHref("followups"))}>Open Follow-up Board</Btn>}>
+      <Sheet open={!!stage} onOpenChange={(o) => !o && setStage(null)} eyebrow="Deals in progress" title={stage ? stageName(stage) : ""} sub={stage ? `${hq.leads.filter((l) => l.stage === stage).length} leads · ${Math.round((STAGE_WEIGHT[stage] ?? 0) * 100)}% odds of closing` : undefined} footer={<Btn variant="solid" icon={ArrowUpRight} onClick={() => router.push(hqHref("followups"))}>Open Follow-ups</Btn>}>
         <ul className="divide-y divide-d-line">
           {hq.leads
             .filter((l) => l.stage === stage)
@@ -662,114 +725,106 @@ export default function RevenueCenter() {
                 <PersonAvatar id={l.owner} size={26} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium">{l.name} · {l.company}</span>
-                  <span className="block truncate text-[11.5px] text-d-mute">{programById[l.interest].short} · score {l.score} · {l.city}</span>
+                  <span className="block truncate text-[11.5px] text-d-mute">{programById[l.interest].short} · AI rating {l.score}/100 · {l.city}</span>
                 </span>
-                <span className="tnum font-mono text-[12.5px]">{rupees(l.value)}</span>
+                <span className="tnum text-[12.5px]">{rupees(l.value)}</span>
               </li>
             ))}
         </ul>
       </Sheet>
 
-      <Sheet open={!!build} onOpenChange={(o) => !o && setBuild(null)} eyebrow={build?.id} title={build?.client ?? ""} sub={build ? `${build.industry} · ${build.stage} · ${build.progress}% built` : undefined}>
+      <Sheet open={!!build} onOpenChange={(o) => !o && setBuild(null)} eyebrow="Client project" title={build?.client ?? ""} sub={build ? `${build.industry} · ${buildStageLabel[build.stage] ?? build.stage} · ${build.progress}% done` : undefined}>
         {build && (
           <div className="space-y-5">
-            <KV items={[{ k: "Contract value", v: rupees(build.value) }, { k: "Collected", v: rupees(build.paid) }, { k: "Outstanding", v: rupees(build.value - build.paid) }, { k: "Delivery lead", v: personById[build.lead]?.name }, { k: "Go-live", v: build.goLiveIn ? `in ${build.goLiveIn} days` : "Live" }, { k: "Health", v: build.health }]} />
+            <KV items={[{ k: "Project value", v: rupees(build.value) }, { k: "Paid so far", v: rupees(build.paid) }, { k: "Still to collect", v: rupees(build.value - build.paid) }, { k: "Project lead", v: personById[build.lead]?.name }, { k: "Launch", v: build.goLiveIn ? `In ${build.goLiveIn} days` : "Live" }, { k: "Status", v: build.health === "Blocked" ? "Stuck" : build.health }]} />
             <div>
-              <SectionLabel>Milestones</SectionLabel>
+              <SectionLabel>Payment plan</SectionLabel>
               <ol className="space-y-2">
                 {milestonesOf(build).map((m, i) => (
                   <li key={m.name} className="flex items-center gap-3 rounded-xl border border-d-line px-3 py-2.5 text-[13px]">
-                    <span className="tnum font-mono text-[11px] text-d-mute">M{i + 1}</span>
+                    <span className="tnum text-[12px] text-d-mute">{i + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{m.name}</span>
-                      <span className="block text-[11.5px] text-d-mute">Triggers at {m.trigger}</span>
+                      <span className="block text-[11.5px] text-d-mute">Billed at: {buildStageLabel[m.trigger] ?? m.trigger}</span>
                     </span>
-                    <span className="tnum font-mono">{rupees(m.amount)}</span>
-                    <Pill tone={m.state === "Paid" ? "ok" : m.state === "Invoiceable" ? "warn" : "neutral"}>{m.state}</Pill>
+                    <span className="tnum">{rupees(m.amount)}</span>
+                    <Pill tone={m.state === "Paid" ? "ok" : m.state === "Invoiceable" ? "warn" : "neutral"}>{MILESTONE_LABEL[m.state]}</Pill>
                   </li>
                 ))}
               </ol>
             </div>
             <AgentNote>
               {build.health === "Blocked"
-                ? "Build is blocked on the Swiggy sync. Hold the next invoice until the fix ships, or the client will dispute it."
+                ? "This project is stuck on the Swiggy connection. Hold the next invoice until it's fixed, or the client may dispute it."
                 : build.health === "At risk"
-                  ? "Blueprint sign-off is slipping. Bill the advance balance now; the next milestone is at least 3 weeks out."
-                  : "On track. The next invoice can go the day the milestone is signed off; the client pays in about 6 days on average."}
+                  ? "Plan sign-off is slipping. Bill the rest of the advance now; the next payment is at least 3 weeks away."
+                  : "On track. Send the next invoice the day this step is signed off; this client usually pays in about 6 days."}
             </AgentNote>
           </div>
         )}
       </Sheet>
 
-      <Sheet open={!!advisor} onOpenChange={(o) => !o && setAdvisor(null)} eyebrow="Advisor" title={advisor ? personById[advisor]?.name : ""} sub={advisor ? personById[advisor]?.title : undefined} footer={<Btn variant="solid" onClick={() => router.push(hqHref("sales-reports"))}>Open day reports</Btn>}>
+      <Sheet open={!!advisor} onOpenChange={(o) => !o && setAdvisor(null)} eyebrow="Salesperson" title={advisor ? personById[advisor]?.name : ""} sub={advisor ? personById[advisor]?.title : undefined} footer={<Btn variant="solid" onClick={() => router.push(hqHref("sales-reports"))}>Open Sales Reports</Btn>}>
         {advisor && (() => {
           const row = board.find((b) => b.p.id === advisor);
           const own = hq.leads.filter((l) => l.owner === advisor);
           return (
             <div className="space-y-5">
-              <KV items={[{ k: `Booked · ${range}`, v: rupees(row?.amount ?? 0) }, { k: "Target", v: rupees(row?.target ?? 0) }, { k: "Deals", v: row?.deals ?? 0 }, { k: "Open leads", v: own.filter((l) => OPEN_STAGES.includes(l.stage)).length }, { k: "Proposals out", v: own.filter((l) => l.stage === "Proposal").length }, { k: "Weighted pipeline", v: rupees(sum(own.map((l) => Math.round(l.value * (STAGE_WEIGHT[l.stage] ?? 0))))) }]} />
+              <KV items={[{ k: `Booked · ${rangeLabel.toLowerCase()}`, v: rupees(row?.amount ?? 0) }, { k: "Target", v: rupees(row?.target ?? 0) }, { k: "Deals closed", v: row?.deals ?? 0 }, { k: "Open leads", v: own.filter((l) => OPEN_STAGES.includes(l.stage)).length }, { k: "Proposals sent", v: own.filter((l) => l.stage === "Proposal").length }, { k: "Likely value of open deals", v: rupees(sum(own.map((l) => Math.round(l.value * (STAGE_WEIGHT[l.stage] ?? 0))))) }]} />
               <div>
                 <SectionLabel>Biggest open deals</SectionLabel>
                 <ul className="space-y-1.5">
                   {own.filter((l) => OPEN_STAGES.includes(l.stage)).sort((a, b) => b.value - a.value).slice(0, 6).map((l) => (
                     <li key={l.id} className="flex justify-between gap-3 text-[13px]">
-                      <span className="truncate">{l.name} · <span className="text-d-mute">{l.stage}</span></span>
-                      <span className="tnum font-mono">{rupees(l.value)}</span>
+                      <span className="truncate">{l.name} · <span className="text-d-mute">{stageName(l.stage)}</span></span>
+                      <span className="tnum">{rupees(l.value)}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <Btn icon={Sparkles} onClick={() => hq.openAsk(`How can ${personById[advisor]?.first} close the gap to target this month?`)}>Ask how {personById[advisor]?.first} closes the gap</Btn>
+              <Btn icon={Sparkles} onClick={() => hq.openAsk(`How can ${personById[advisor]?.first} close the gap to target this month?`)}>Ask AI how {personById[advisor]?.first} can hit target</Btn>
             </div>
           );
         })()}
       </Sheet>
 
-      <Modal open={gapOpen} onOpenChange={setGapOpen} title="How the forecast is built" sub="Forecast agent · refreshed 9:45 AM" width={620}>
+      <Modal open={gapOpen} onOpenChange={setGapOpen} title={`How we got to ${rupees(FORECAST)}`} sub="AI forecast · updated 9:45 AM" width={620}>
         <div className="space-y-2 text-[13px]">
           {[
-            ["Booked, 1–20 Oct", BOOKED_MTD],
-            [`Run rate, ${DAYS_LEFT} days × ${rupees(RUN_RATE)}`, RUN_RATE * DAYS_LEFT],
-            ["Weighted pipeline expected to sign in October", FORECAST - BOOKED_MTD - RUN_RATE * DAYS_LEFT],
+            ["Booked so far, 1–20 Oct", BOOKED_MTD],
+            [`Next ${DAYS_LEFT} days at about ${rupees(RUN_RATE)} a day`, RUN_RATE * DAYS_LEFT],
+            ["Likely to sign this month from deals in progress", FORECAST - BOOKED_MTD - RUN_RATE * DAYS_LEFT],
           ].map(([k, v]) => (
             <div key={k as string} className="flex justify-between border-b border-d-line pb-2">
               <span>{k}</span>
-              <span className="tnum font-mono">{rupees(v as number)}</span>
+              <span className="tnum">{rupees(v as number)}</span>
             </div>
           ))}
           <div className="flex justify-between pt-1 font-semibold">
-            <span>Forecast</span>
-            <span className="tnum font-mono">{rupees(FORECAST)}</span>
+            <span>Expected by month end</span>
+            <span className="tnum">{rupees(FORECAST)}</span>
           </div>
           <div className="flex justify-between text-d-late">
-            <span>Gap to ₹60 L</span>
-            <span className="tnum font-mono">-{rupees(gap)}</span>
+            <span>Short of the ₹60 L target</span>
+            <span className="tnum">-{rupees(gap)}</span>
           </div>
         </div>
-        <SectionLabel className="mt-5">The 6 proposals that close it</SectionLabel>
+        <SectionLabel className="mt-5">The {gapLeads.length} proposals that close the gap</SectionLabel>
         <ul className="space-y-1.5">
           {gapLeads.map((l) => (
             <li key={l.id} className="flex items-center gap-3 text-[13px]">
               <PersonAvatar id={l.owner} size={22} />
-              <span className="min-w-0 flex-1 truncate">{l.name} · <span className="text-d-mute">{l.company} · {l.stage}</span></span>
-              <span className="font-mono text-[11.5px] text-d-mute">{l.score}</span>
-              <span className="tnum w-16 text-right font-mono">{rupees(l.value)}</span>
+              <span className="min-w-0 flex-1 truncate">{l.name} · <span className="text-d-mute">{l.company} · {stageName(l.stage)}</span></span>
+              <span className="text-[11.5px] text-d-mute" title="AI rating out of 100">{l.score}/100</span>
+              <span className="tnum w-16 text-right">{rupees(l.value)}</span>
             </li>
           ))}
         </ul>
         <div className="mt-5 flex justify-end gap-2">
           <Btn onClick={() => setGapOpen(false)}>Close</Btn>
-          <Btn variant="solid" icon={ArrowUpRight} onClick={() => { setGapOpen(false); openGapInCrm(); }}>Open them in CRM</Btn>
+          <Btn variant="solid" icon={ArrowUpRight} onClick={() => { setGapOpen(false); openGapInCrm(); }}>Open them in Call List</Btn>
         </div>
       </Modal>
-
-      {!flagged && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[14px] border border-dashed border-d-line px-4 py-3 text-[12.5px] text-d-mute">
-          <AIMark />
-          <span className="flex-1">Sahil reconciles Razorpay settlements against Tally every Friday. 2 settlements this week (₹1.4 L) have no matching invoice yet.</span>
-          <Btn size="sm" icon={Send} onClick={() => { setFlagged(true); hq.notify({ kind: "payment", title: "2 settlements need invoices", body: "₹1.4 L settled on 17–18 Oct without matching GST invoices. Flagged for Sahil.", href: "/hq/revenue" }); hq.log("flagged 2 unmatched Razorpay settlements to Sahil", "warn"); }}>Flag to Sahil</Btn>
-        </div>
-      )}
     </div>
   );
 }
@@ -789,8 +844,8 @@ function ProgramTag({ id }: { id: ProgramId }) {
 function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-d-mute">{label}</p>
-      <p className="tnum mt-0.5 font-serif text-[20px] font-medium leading-tight">{value}</p>
+      <p className="text-[12.5px] font-medium text-d-mute">{label}</p>
+      <p className="tnum mt-0.5 text-[20px] font-semibold leading-tight tracking-[-0.02em]">{value}</p>
       {sub && <p className="truncate text-[11.5px] text-d-mute">{sub}</p>}
     </div>
   );
@@ -799,15 +854,14 @@ function MiniStat({ label, value, sub }: { label: string; value: string; sub?: s
 function Signal({ tone, title, body, ask }: { tone: Tone; title: string; body: string; ask: string }) {
   const hq = useHQ();
   return (
-    <div className="desk-card p-4">
-      <p className="flex items-center gap-2 text-[13px] font-semibold">
-        <span className="h-2 w-2 rounded-full" style={{ background: `var(--d-${tone})` }} />
-        {title}
-        <AIMark label="Anomaly" className="ml-auto" />
-      </p>
-      <p className="mt-1.5 text-[12.5px] leading-relaxed text-d-mute">{body}</p>
-      <button type="button" onClick={() => hq.openAsk(ask)} className="mt-2 text-[12.5px] font-medium text-d-accent hover:underline">Ask HQ</button>
-    </div>
+    <li className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `var(--d-${tone})` }} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-semibold">{title}</span>
+        <span className="block text-[12.5px] leading-relaxed text-d-mute">{body}</span>
+      </span>
+      <Btn size="sm" variant="ghost" icon={Sparkles} onClick={() => hq.openAsk(ask)}>Ask AI</Btn>
+    </li>
   );
 }
 
@@ -832,12 +886,12 @@ function PaymentSheet({ payment, onClose }: { payment: Payment | null; onClose: 
       footer={
         p && (
           <>
-            <Btn icon={Copy} onClick={() => { void navigator.clipboard?.writeText(p.id); toast("Payment ID copied", { description: p.id }); }}>Copy ID</Btn>
+            <Btn variant="ghost" icon={Copy} onClick={() => { void navigator.clipboard?.writeText(p.id); toast("Payment ID copied", { description: p.id }); }}>Copy payment ID</Btn>
             {p.status === "Failed" ? (
-              <Btn variant="solid" icon={Send} onClick={() => { hq.log(`resent Razorpay retry link to ${p.name}`, "warn"); hq.notify({ kind: "payment", title: `Retry link sent to ${p.name}`, body: `${rupees(p.amount)} ${programById[p.program].short}; link valid 48 h.`, href: "/hq/revenue" }); }}>Send retry link</Btn>
+              <Btn variant="solid" icon={Send} onClick={() => { hq.log(`sent ${p.name} a new Razorpay pay link`, "warn"); hq.notify({ kind: "payment", title: `New pay link sent to ${p.name}`, body: `${rupees(p.amount)} for ${programById[p.program].short}. The link works for 2 days.`, href: "/hq/revenue" }); }}>Send a new pay link</Btn>
             ) : (
               <>
-                <Btn icon={Download} onClick={() => toast.success("Invoice PDF ready", { description: `${p.invoice.replace(/\//g, "-")}.pdf` })}>PDF</Btn>
+                <Btn icon={Download} onClick={() => toast.success("Invoice PDF downloaded", { description: `${p.invoice.replace(/\//g, "-")}.pdf` })}>Download PDF</Btn>
                 <Btn variant="solid" icon={Mail} onClick={() => { hq.log(`emailed GST invoice ${p.invoice} to ${p.name}`, "info"); toast.success("Invoice emailed", { description: `${p.invoice} sent to ${p.name.split(" ")[0].toLowerCase()}@${p.business.toLowerCase().replace(/[^a-z]/g, "").slice(0, 12)}.in` }); }}>Email invoice</Btn>
               </>
             )}
@@ -848,54 +902,54 @@ function PaymentSheet({ payment, onClose }: { payment: Payment | null; onClose: 
       {p && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
-            <Pill tone={p.status === "Settled" ? "ok" : p.status === "Captured" ? "info" : p.status === "Refunded" ? "warn" : "late"}>{p.status}</Pill>
-            <span className="font-mono text-[12px] text-d-mute">{p.id}</span>
+            <Pill tone={statusTone(p.status)}>{STATUS_LABEL[p.status]}</Pill>
+            <span className="text-[12px] text-d-mute">Payment ID {p.id}</span>
           </div>
 
           <div className="rounded-[14px] border border-d-line bg-d-paper p-4 text-[12.5px]">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-serif text-[17px] font-medium">BuildBiz AI Solutions Pvt. Ltd.</p>
+                <p className="text-[16px] font-semibold">BuildBiz AI Solutions Pvt. Ltd.</p>
                 <p className="text-d-mute">Andheri East, Mumbai 400069 · Maharashtra (27)</p>
-                <p className="font-mono text-[11.5px] text-d-mute">GSTIN 27AAJCB4821K1Z6</p>
+                <p className="text-[11.5px] text-d-mute">GSTIN 27AAJCB4821K1Z6</p>
               </div>
-              <p className="text-right font-mono text-[11.5px] text-d-mute">{p.invoice}<br />{p.at.replace("Today", "20 Oct").replace("Yesterday", "19 Oct")}</p>
+              <p className="text-right text-[11.5px] text-d-mute">{p.invoice}<br />{p.at.replace("Today", "20 Oct").replace("Yesterday", "19 Oct")}</p>
             </div>
             <div className="mt-4 border-t border-d-line pt-3">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-d-mute">Billed to</p>
+              <p className="text-[12px] font-medium text-d-mute">Billed to</p>
               <p className="mt-0.5 font-medium">{p.business} <span className="font-normal text-d-mute">({p.name})</span></p>
-              <p className="text-d-mute">{p.city}, {stateName} ({code}) · {p.gstin ? <span className="font-mono">GSTIN {p.gstin}</span> : "Unregistered (B2C)"}</p>
+              <p className="text-d-mute">{p.city}, {stateName} ({code}) · {p.gstin ? <>GSTIN {p.gstin}</> : "No GSTIN (individual)"}</p>
             </div>
             <table className="mt-4 w-full text-[12.5px]">
               <thead>
-                <tr className="border-b border-d-line text-left text-[11px] text-d-mute">
-                  <th className="pb-1.5 font-medium">Description</th>
-                  <th className="pb-1.5 font-medium">SAC</th>
-                  <th className="pb-1.5 text-right font-medium">Taxable</th>
+                <tr className="border-b border-d-line text-left text-[11.5px] text-d-mute">
+                  <th className="pb-1.5 font-medium">Item</th>
+                  <th className="pb-1.5 font-medium"><Explain tip="Service code required on GST invoices">SAC</Explain></th>
+                  <th className="pb-1.5 text-right font-medium">Before GST</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-b border-d-line">
                   <td className="py-2 pr-2">{programById[p.program].name}<span className="block text-[11px] text-d-mute">{p.note}</span></td>
-                  <td className="py-2 font-mono">{sac}</td>
-                  <td className="tnum py-2 text-right font-mono">{fmt(taxable)}</td>
+                  <td className="py-2">{sac}</td>
+                  <td className="tnum py-2 text-right">{fmt(taxable)}</td>
                 </tr>
                 {intra ? (
                   <>
-                    <tr><td className="pt-2 text-d-mute" colSpan={2}>CGST 9%</td><td className="tnum pt-2 text-right font-mono">{fmt(tax / 2)}</td></tr>
-                    <tr><td className="text-d-mute" colSpan={2}>SGST 9%</td><td className="tnum text-right font-mono">{fmt(tax / 2)}</td></tr>
+                    <tr><td className="pt-2 text-d-mute" colSpan={2}>CGST 9%</td><td className="tnum pt-2 text-right">{fmt(tax / 2)}</td></tr>
+                    <tr><td className="text-d-mute" colSpan={2}>SGST 9%</td><td className="tnum text-right">{fmt(tax / 2)}</td></tr>
                   </>
                 ) : (
-                  <tr><td className="pt-2 text-d-mute" colSpan={2}>IGST 18% (inter-state)</td><td className="tnum pt-2 text-right font-mono">{fmt(tax)}</td></tr>
+                  <tr><td className="pt-2 text-d-mute" colSpan={2}>IGST 18% (other state)</td><td className="tnum pt-2 text-right">{fmt(tax)}</td></tr>
                 )}
-                <tr className="border-t border-d-line font-semibold"><td className="pt-2" colSpan={2}>Total</td><td className="tnum pt-2 text-right font-mono">{fmt(p.amount)}</td></tr>
+                <tr className="border-t border-d-line font-semibold"><td className="pt-2" colSpan={2}>Total</td><td className="tnum pt-2 text-right">{fmt(p.amount)}</td></tr>
               </tbody>
             </table>
-            <p className="mt-3 text-[11px] text-d-mute">Place of supply: {stateName}. {p.gstin ? "B2B, eligible for input tax credit." : "B2C invoice."} E-invoice IRN generated on settlement.</p>
+            <p className="mt-3 text-[11.5px] text-d-mute">Place of supply: {stateName}. {p.gstin ? "Business customer, so they can claim this GST back." : "Individual customer."} The e-invoice is created when the money reaches our bank.</p>
           </div>
 
-          <KV items={[{ k: "Method", v: p.method }, { k: "Razorpay fee + GST", v: p.status === "Failed" ? "-" : rupees(fee) }, { k: "Net settlement", v: p.status === "Failed" ? "-" : rupees(p.amount - fee) }, { k: "Closed by", v: personById[p.by]?.name ?? p.by }]} />
-          {p.gstin && <AgentNote>GSTIN verified against the GST portal: active, regular taxpayer, legal name matches {p.business}.</AgentNote>}
+          <KV items={[{ k: "Paid by", v: METHOD_LABEL[p.method] }, { k: "Razorpay fee (incl. GST)", v: p.status === "Failed" ? "-" : rupees(fee) }, { k: "We receive", v: p.status === "Failed" ? "-" : rupees(p.amount - fee) }, { k: "Sold by", v: personById[p.by]?.name ?? p.by }]} />
+          {p.gstin && <AgentNote>GSTIN checked on the GST portal: active, and the legal name matches {p.business}.</AgentNote>}
         </div>
       )}
     </Sheet>

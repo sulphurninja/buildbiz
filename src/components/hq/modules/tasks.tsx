@@ -36,6 +36,7 @@ import {
   PersonAvatar,
   PersonChip,
   Pill,
+  priorityLabel,
   SectionLabel,
   Segmented,
   Sheet,
@@ -63,13 +64,17 @@ const PRI_RANK: Record<Task["priority"], number> = { P0: 0, P1: 1, P2: 2, P3: 3 
 const PRI_WEIGHT: Record<Task["priority"], number> = { P0: 3, P1: 2, P2: 1, P3: 0.5 };
 const PRI_TONE: Record<Task["priority"], Tone> = { P0: "late", P1: "warn", P2: "info", P3: "neutral" };
 const STATUS_TONE: Record<TaskStatus, Tone> = { Todo: "neutral", "In progress": "info", Review: "warn", Done: "ok" };
+/** Status codes stay in data; people read these words. */
+const STATUS_LABEL: Record<TaskStatus, string> = { Todo: "To do", "In progress": "In progress", Review: "Waiting for review", Done: "Done" };
+const STATUS_OPTIONS = STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }));
+const PRIORITY_OPTIONS = PRIORITIES.map((p) => ({ value: p, label: priorityLabel[p] }));
 const CAPACITY = 9;
 
 function dueText(d: number) {
   if (d === 0) return "Today";
   if (d === 1) return "Tomorrow";
-  if (d < 0) return `${-d}d overdue`;
-  return `in ${d}d`;
+  if (d < 0) return `${-d} day${d === -1 ? "" : "s"} late`;
+  return `In ${d} days`;
 }
 function dueDate(d: number) {
   // today is Tue 20 Oct
@@ -114,8 +119,8 @@ type Trail = { id: string; who: string; at: string; text: string };
 
 const commentPool: Record<Task["area"], string[]> = {
   Sales: ["Called twice, he wants the EMI breakup on WhatsApp first.", "Booked 4 of the 9 so far. Rest after 6 PM.", "Can we offer the Batch 14 bonus pack here?"],
-  Delivery: ["Waiting on API keys from the client's tech guy.", "Staging is green, prod deploy after UAT sign-off.", "Pushed the fix, please re-test the Swiggy webhook."],
-  Marketing: ["Hook test: 'Can you take a holiday?' is beating the control by 31%.", "Need 3 more owner clips for the cutdown.", "CPL holding at ₹38 after the scale-up."],
+  Delivery: ["Waiting on API keys from the client's tech guy.", "Test version works, going live after the client signs off.", "Pushed the fix, please re-test the Swiggy webhook."],
+  Marketing: ["Hook test: 'Can you take a holiday?' is beating the control by 31%.", "Need 3 more owner clips for the cutdown.", "Cost per lead holding at ₹38 after we raised the budget."],
   Ops: ["Vendor quote attached, ₹1.2 L for the year.", "Shortlist is down to 6, interviews Thursday.", "Done for the Mumbai office, Pune next."],
   Finance: ["CA needs the purchase register by tomorrow.", "Razorpay payout for 16 Oct is still pending.", "Milestone invoice sent, follow-up on Friday."],
 };
@@ -133,16 +138,16 @@ function seedComments(t: Task): Comment[] {
   }));
 }
 function seedTrail(t: Task): Trail[] {
-  const out: Trail[] = [{ id: `${t.id}-t0`, who: t.aiDrafted ? "agent" : "amit", at: "Mon, 9:12 AM", text: t.aiDrafted ? "Morning Operator drafted this task from the daily brief" : `created and assigned to ${personById[t.owner]?.first}` }];
-  if (t.status !== "Todo") out.unshift({ id: `${t.id}-t1`, who: t.owner, at: "Yesterday, 4:40 PM", text: `moved to ${t.status === "Done" ? "In progress" : t.status}` });
+  const out: Trail[] = [{ id: `${t.id}-t0`, who: t.aiDrafted ? "agent" : "amit", at: "Mon, 9:12 AM", text: t.aiDrafted ? "wrote this task during the morning check-in" : `created it and gave it to ${personById[t.owner]?.first}` }];
+  if (t.status !== "Todo") out.unshift({ id: `${t.id}-t1`, who: t.owner, at: "Yesterday, 4:40 PM", text: `moved it to ${STATUS_LABEL[t.status === "Done" ? "In progress" : t.status]}` });
   if (t.status === "Done") out.unshift({ id: `${t.id}-t2`, who: t.owner, at: "Today, 10:05 AM", text: "marked done" });
   return out;
 }
 
 const SUBTASK_TEMPLATES: Record<Task["area"], string[]> = {
-  Sales: ["Pull lead history and last call notes", "Call and log outcome in the CRM", "Send WhatsApp recap with payment link", "Book the next step on the calendar"],
-  Delivery: ["Confirm scope with the client lead", "Build and test on staging", "Walk the client through it on Zoom", "Get written sign-off"],
-  Marketing: ["Write 3 hook variations", "Cut the creative (9:16 and 1:1)", "Launch with ₹5k test budget", "Review CPL after 48 hours"],
+  Sales: ["Read the lead history and last call notes", "Call and note how it went", "Send WhatsApp recap with payment link", "Book the next step on the calendar"],
+  Delivery: ["Confirm scope with the client lead", "Build it and test it privately", "Walk the client through it on Zoom", "Get written sign-off"],
+  Marketing: ["Write 3 hook variations", "Cut the creative (9:16 and 1:1)", "Launch with ₹5k test budget", "Check cost per lead after 2 days"],
   Ops: ["Collect quotes or inputs", "Compare and shortlist", "Get Amit's approval", "Close it out and inform the team"],
   Finance: ["Export statements for the period", "Reconcile against invoices", "Flag mismatches to the owner", "File and archive the workings"],
 };
@@ -174,7 +179,7 @@ function buildPlan(all: Task[], meId: string): Plan {
     delegate.push({
       task: t,
       to: best,
-      why: `${personById[best].first} owns ${t.area.toLowerCase()} work and carries ${theirLoad} load points to your ${myLoad}. ${t.priority} ${t.dueIn > 1 ? `with ${t.dueIn} days of slack` : "but routine enough to hand off"}.`,
+      why: `${personById[best].first} handles ${t.area.toLowerCase()} work and has less on their plate (${theirLoad} vs your ${myLoad}). ${priorityLabel[t.priority]} priority, ${t.dueIn > 1 ? `not due for ${t.dueIn} days` : "but simple enough to hand over"}.`,
     });
   }
   const skip = new Set(delegate.map((d) => d.task.id));
@@ -185,16 +190,16 @@ function buildPlan(all: Task[], meId: string): Plan {
     if (at < 13 * 60 && at + mins > 13 * 60) at = 14 * 60; // lunch
     const why =
       t.dueIn < 0
-        ? `${-t.dueIn}d overdue; clear it before anything new`
+        ? `${dueText(t.dueIn)}, so finish it before anything new`
         : t.priority === "P0"
-          ? "P0, blocks revenue or a client go-live"
+          ? "Urgent: holding up money or a client launch"
           : t.status === "Review"
-            ? "Already in review, one push closes it"
+            ? "Waiting for review, one push finishes it"
             : t.dueIn === 0
               ? "Due today"
               : t.status === "In progress"
-                ? "Half done, finish while the context is warm"
-                : `Due ${dueText(t.dueIn)}, fits the afternoon block`;
+                ? "Half done, finish it while it's fresh"
+                : `Due ${dueText(t.dueIn).toLowerCase()}, fits in the afternoon`;
     order.push({ task: t, at: clock(at), mins, why });
     at += mins + 15;
   }
@@ -252,16 +257,16 @@ export default function TaskManager() {
   }
   function setStatus(t: Task, s: TaskStatus) {
     if (t.status === s) return;
-    patch(t, { status: s }, `moved to ${s}`);
-    hq.log(`${s === "Done" ? "completed" : `moved to ${s}`}: "${t.title}"`, s === "Done" ? "ok" : "info");
+    patch(t, { status: s }, `moved it to ${STATUS_LABEL[s]}`);
+    hq.log(`${s === "Done" ? "finished" : `moved to ${STATUS_LABEL[s]}`}: "${t.title}"`, s === "Done" ? "ok" : "info");
     if (s === "Done") toast.success("Task done", { description: `${t.title} · +10 points to ${personById[t.owner]?.first}` });
   }
   function reassign(t: Task, to: string, why?: string) {
     if (t.owner === to) return;
-    patch(t, { owner: to }, `reassigned from ${personById[t.owner]?.first} to ${personById[to]?.first}`);
-    hq.log(`reassigned "${t.title}" to ${personById[to].first}`, "info");
+    patch(t, { owner: to }, `handed it from ${personById[t.owner]?.first} to ${personById[to]?.first}`);
+    hq.log(`gave "${t.title}" to ${personById[to].first}`, "info");
     hq.notify({ kind: "task", title: `${me.first} handed you a task`, body: why ? `${t.title}. ${why}` : t.title, href: "/hq/tasks" }, { toast: false });
-    toast.success(`Reassigned to ${personById[to].first}`, { description: t.title });
+    toast.success(`Given to ${personById[to].first}`, { description: t.title });
   }
 
   /* filtering */
@@ -290,23 +295,23 @@ export default function TaskManager() {
     timers.current.push(
       window.setTimeout(() => {
         setPlan({ state: "done", step: 4, data: buildPlan(tasks, me.id), meId: me.id });
-        hq.log("asked the planner to order today's work", "accent");
+        hq.log("asked AI to plan today's work", "accent");
       }, 1700),
     );
   }
 
-  const planSteps = ["Reading your open tasks and due dates", "Checking teammates' load", "Estimating time per task", "Ordering by impact and urgency"];
+  const planSteps = ["Reading your open tasks and due dates", "Checking who on the team has time", "Guessing how long each task takes", "Putting the most important first"];
 
   return (
     <div>
       <PageHeader
-        kicker="Operations"
-        title="Task Manager"
-        sub={`${open.length} open across ${new Set(open.map((t) => t.owner)).size} people. ${overdue.length} overdue, ${dueToday.length} due today.`}
+        icon={ListChecks}
+        title="Tasks"
+        sub={`${open.length} open tasks across ${new Set(open.map((t) => t.owner)).size} people: ${overdue.length} late, ${dueToday.length} due today.`}
         actions={
           <>
             <Btn icon={Wand2} onClick={runPlan}>
-              Plan my day
+              Plan my day with AI
             </Btn>
             <Btn variant="solid" icon={Plus} onClick={() => setCreating(true)}>
               New task
@@ -315,20 +320,18 @@ export default function TaskManager() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Metric label="Open" value={open.length} hint={`${open.filter((t) => t.priority === "P0").length} at P0`} />
-        <Metric label="Due today" value={dueToday.length} hint="across the team" onClick={() => { setDue("today"); setView("list"); }} />
-        <Metric label="Overdue" value={overdue.length} delta={overdue.length ? `${overdue.reduce((a, t) => a - t.dueIn, 0)}d total` : undefined} good={false} hint="click to filter" onClick={() => { setDue("overdue"); setView("list"); }} />
-        <Metric label="Done this week" value={done.length} hint={`${done.length * 10} points earned`} />
-        <Metric label="On-time rate" value={`${Math.round(((tasks.length - overdue.length) / Math.max(1, tasks.length)) * 100)}%`} hint="target 90%" />
-        <Metric label="Drafted by agents" value={tasks.filter((t) => t.aiDrafted).length} hint="from briefs and call notes" />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Metric label="Open" value={open.length} hint={`${open.filter((t) => t.priority === "P0").length} urgent · ${tasks.filter((t) => t.aiDrafted).length} written by AI`} />
+        <Metric label="Due today" value={dueToday.length} hint="Whole team · tap to see" onClick={() => { setDue("today"); setView("list"); }} />
+        <Metric label="Late" value={overdue.length} delta={overdue.length ? `${overdue.reduce((a, t) => a - t.dueIn, 0)} days in total` : undefined} good={false} hint="Tap to see" onClick={() => { setDue("overdue"); setView("list"); }} />
+        <Metric label="Done this week" value={done.length} hint={`${done.length * 10} points · ${Math.round(((tasks.length - overdue.length) / Math.max(1, tasks.length)) * 100)}% on time (goal 90%)`} />
       </div>
 
       {overdue.length > 0 && (
         <div className="desk-rise mt-4 overflow-hidden rounded-[16px] border border-[color-mix(in_oklab,var(--d-late)_30%,var(--d-line))] bg-[color-mix(in_oklab,var(--d-late)_5%,var(--d-panel))]">
           <div className="flex items-center gap-2 px-4 pt-3">
             <AlarmClock className="h-4 w-4 text-d-late" />
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-d-late">Overdue · {overdue.length}</p>
+            <p className="text-[13px] font-semibold text-d-late">{overdue.length} late {overdue.length === 1 ? "task" : "tasks"}</p>
             <span className="ml-auto text-[12px] text-d-mute">Oldest first</span>
           </div>
           <div className="desk-scroll flex gap-2.5 overflow-x-auto px-4 pb-3 pt-2.5">
@@ -336,31 +339,27 @@ export default function TaskManager() {
               <div key={t.id} className="flex w-[290px] shrink-0 flex-col rounded-[12px] border border-d-line bg-d-panel p-3">
                 <button type="button" onClick={() => setOpenId(t.id)} className="text-left">
                   <p className="flex items-center gap-1.5">
-                    <Pill tone="late" mono>
-                      {-t.dueIn}d late
-                    </Pill>
-                    <Pill tone={PRI_TONE[t.priority]} mono>
-                      {t.priority}
-                    </Pill>
+                    <Pill tone="late">{dueText(t.dueIn)}</Pill>
+                    <Pill tone={PRI_TONE[t.priority]}>{priorityLabel[t.priority]}</Pill>
                   </p>
                   <p className="mt-1.5 line-clamp-1 text-[13px] font-medium">{t.title}</p>
                 </button>
                 <div className="mt-2 flex items-center gap-1.5">
                   <PersonChip id={t.owner} />
                   <span className="ml-auto flex gap-1">
-                    <Btn size="sm" variant="ghost" onClick={() => { patch(t, { dueIn: 1 }, "due moved to tomorrow"); toast(`Moved to tomorrow`, { description: t.title }); }}>
-                      +1d
+                    <Btn size="sm" variant="ghost" title="Move the due date to tomorrow" onClick={() => { patch(t, { dueIn: 1 }, "moved the due date to tomorrow"); toast(`Moved to tomorrow`, { description: t.title }); }}>
+                      Tomorrow
                     </Btn>
                     <Btn
                       size="sm"
                       variant="ghost"
                       onClick={() => {
-                        hq.notify({ kind: "task", title: `Nudge from ${me.first}`, body: `"${t.title}" is ${-t.dueIn} days overdue. Can you close it today?`, href: "/hq/tasks" }, { toast: false });
-                        hq.log(`nudged ${personById[t.owner].first} on "${t.title}"`, "warn");
-                        toast(`Nudged ${personById[t.owner].first}`, { description: "Sent on HQ and WhatsApp" });
+                        hq.notify({ kind: "task", title: `Reminder from ${me.first}`, body: `"${t.title}" is ${-t.dueIn} days late. Can you finish it today?`, href: "/hq/tasks" }, { toast: false });
+                        hq.log(`reminded ${personById[t.owner].first} about "${t.title}"`, "warn");
+                        toast(`Reminder sent to ${personById[t.owner].first}`, { description: "Sent on HQ and WhatsApp" });
                       }}
                     >
-                      Nudge
+                      Remind
                     </Btn>
                     <Btn size="sm" variant="soft" icon={Check} onClick={() => setStatus(t, "Done")} aria-label="Mark done" />
                   </span>
@@ -401,17 +400,17 @@ export default function TaskManager() {
           onClick={() => setMine((m) => !m)}
           className={cn("inline-flex h-9 items-center gap-1.5 rounded-[8px] border px-3 text-[13px] font-medium", mine ? "border-d-accent bg-d-accent text-d-accent-ink" : "border-d-line bg-d-panel hover:bg-d-sunk")}
         >
-          <UserRound className="h-3.5 w-3.5" /> Mine
+          <UserRound className="h-3.5 w-3.5" /> My tasks
           <span className="font-mono text-[11px] opacity-75">{tasks.filter((t) => t.owner === me.id && isOpen(t)).length}</span>
         </button>
-        <FilterSelect label="Owner" value={mine ? me.id : owner} onChange={(v) => { setMine(false); setOwner(v); }} options={team.map((p) => ({ value: p.id, label: p.name }))} />
+        <FilterSelect label="Person" value={mine ? me.id : owner} onChange={(v) => { setMine(false); setOwner(v); }} options={team.map((p) => ({ value: p.id, label: p.name }))} />
         <FilterSelect label="Area" value={area} onChange={setArea} options={AREAS.map((a) => ({ value: a, label: a }))} />
-        <FilterSelect label="Priority" value={priority} onChange={setPriority} options={PRIORITIES.map((p) => ({ value: p, label: p }))} />
+        <FilterSelect label="Priority" value={priority} onChange={setPriority} options={PRIORITY_OPTIONS} />
         <Segmented
           size="sm"
           options={[
-            { value: "all", label: "Any due" },
-            { value: "overdue", label: "Overdue", count: overdue.length },
+            { value: "all", label: "Any date" },
+            { value: "overdue", label: "Late", count: overdue.length },
             { value: "today", label: "Today", count: tasks.filter((t) => t.dueIn === 0).length },
             { value: "week", label: "This week" },
           ]}
@@ -423,7 +422,7 @@ export default function TaskManager() {
             Clear {active} filter{active > 1 ? "s" : ""}
           </Btn>
         )}
-        <span className="ml-auto font-mono text-[12px] text-d-mute">{filtered.length} shown</span>
+        <span className="ml-auto text-[12.5px] text-d-mute">Showing {filtered.length}</span>
       </div>
 
       <div className="mt-4">
@@ -433,7 +432,7 @@ export default function TaskManager() {
               columns={[
                 { id: "Todo", label: "To do", tone: "neutral" },
                 { id: "In progress", label: "In progress", tone: "info", limit: 10 },
-                { id: "Review", label: "Review", tone: "warn", limit: 6 },
+                { id: "Review", label: "Waiting for review", tone: "warn", limit: 6 },
                 { id: "Done", label: "Done", tone: "ok" },
               ]}
               items={[...filtered].sort((a, b) => PRI_RANK[a.priority] - PRI_RANK[b.priority] || a.dueIn - b.dueIn)}
@@ -454,11 +453,11 @@ export default function TaskManager() {
               rows={filtered}
               onRow={(t) => setOpenId(t.id)}
               bulk={[
-                { label: "Mark done", run: (keys) => { keys.forEach((k) => { const t = tasks.find((x) => x.id === k); if (t) patch(t, { status: "Done" }, "marked done (bulk)"); }); hq.log(`closed ${keys.length} tasks in bulk`, "ok"); toast.success(`${keys.length} tasks done`); } },
-                { label: "Start", run: (keys) => { keys.forEach((k) => { const t = tasks.find((x) => x.id === k); if (t) patch(t, { status: "In progress" }, "started (bulk)"); }); toast(`${keys.length} tasks started`); } },
-                { label: "Push +1 day", run: (keys) => { keys.forEach((k) => { const t = tasks.find((x) => x.id === k); if (t) patch(t, { dueIn: t.dueIn < 0 ? 1 : t.dueIn + 1 }, "due pushed a day (bulk)"); }); toast(`${keys.length} due dates moved`); } },
-                { label: "Raise to P0", run: (keys) => { keys.forEach((k) => { const t = tasks.find((x) => x.id === k); if (t) patch(t, { priority: "P0" }, "priority raised to P0 (bulk)"); }); toast(`${keys.length} tasks now P0`); } },
-                { label: "Reassign…", run: (keys) => setBulkReassign(keys) },
+                { label: "Mark done", run: (keys) => { keys.forEach((k) => { const t = tasks.find((x) => x.id === k); if (t) patch(t, { status: "Done" }, "marked it done (with others)"); }); hq.log(`finished ${keys.length} tasks at once`, "ok"); toast.success(`${keys.length} tasks done`); } },
+                { label: "Start", run: (keys) => { keys.forEach((k) => { const t = tasks.find((x) => x.id === k); if (t) patch(t, { status: "In progress" }, "started it (with others)"); }); toast(`${keys.length} tasks started`); } },
+                { label: "Move 1 day later", run: (keys) => { keys.forEach((k) => { const t = tasks.find((x) => x.id === k); if (t) patch(t, { dueIn: t.dueIn < 0 ? 1 : t.dueIn + 1 }, "moved the due date a day later"); }); toast(`${keys.length} due dates moved`); } },
+                { label: "Mark urgent", run: (keys) => { keys.forEach((k) => { const t = tasks.find((x) => x.id === k); if (t) patch(t, { priority: "P0" }, "marked it urgent"); }); toast(`${keys.length} tasks marked urgent`); } },
+                { label: "Give to someone else…", run: (keys) => setBulkReassign(keys) },
               ]}
             />
           </Panel>
@@ -495,7 +494,7 @@ export default function TaskManager() {
         }}
       />
 
-      <Modal open={!!bulkReassign} onOpenChange={(o) => !o && setBulkReassign(null)} title={`Reassign ${bulkReassign?.length ?? 0} tasks`} sub="Owners are notified on HQ and WhatsApp.">
+      <Modal open={!!bulkReassign} onOpenChange={(o) => !o && setBulkReassign(null)} title={`Give ${bulkReassign?.length ?? 0} tasks to someone else`} sub="They get a message on HQ and WhatsApp.">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {team.map((p) => (
             <button
@@ -513,7 +512,7 @@ export default function TaskManager() {
               <PersonAvatar id={p.id} size={26} />
               <span className="min-w-0">
                 <span className="block truncate text-[12.5px] font-medium">{p.first}</span>
-                <span className="block font-mono text-[10.5px] text-d-mute">load {loadOf(tasks, p.id)}</span>
+                <span className="block text-[11px] text-d-mute">Workload {loadOf(tasks, p.id)} of {CAPACITY}</span>
               </span>
             </button>
           ))}
@@ -547,18 +546,15 @@ function TaskCard({ t, onOpen, comments }: { t: Task; onOpen: () => void; commen
   return (
     <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} className="cursor-pointer outline-none">
       <div className="flex items-center gap-1.5 pr-4">
-        <Pill tone={PRI_TONE[t.priority]} mono>
-          {t.priority}
-        </Pill>
-        <span className="font-mono text-[10.5px] text-d-mute">{t.id}</span>
-        {t.aiDrafted && <AIMark label="Drafted" className="ml-auto" />}
+        <Pill tone={PRI_TONE[t.priority]}>{priorityLabel[t.priority]}</Pill>
+        {t.aiDrafted && <AIMark className="ml-auto" />}
       </div>
       <p className={cn("mt-2 text-[13.5px] font-medium leading-snug", t.status === "Done" && "text-d-mute line-through decoration-d-line")}>{t.title}</p>
       {subs.length > 0 && (
         <div className="mt-2 flex items-center gap-2">
           <Meter value={doneSubs} max={subs.length} height={4} tone={doneSubs === subs.length ? "ok" : "accent"} />
-          <span className="shrink-0 font-mono text-[10.5px] text-d-mute">
-            {doneSubs}/{subs.length}
+          <span className="shrink-0 text-[11px] text-d-mute">
+            {doneSubs}/{subs.length} steps
           </span>
         </div>
       )}
@@ -571,8 +567,8 @@ function TaskCard({ t, onOpen, comments }: { t: Task; onOpen: () => void; commen
             {comments}
           </span>
         )}
-        <span className="ml-auto font-mono text-[11px] font-medium" style={{ color: dueTone(t) === "neutral" ? "var(--d-mute)" : `var(--d-${dueTone(t)})` }}>
-          {t.status === "Done" ? "Closed" : dueText(t.dueIn)}
+        <span className="ml-auto text-[11.5px] font-medium" style={{ color: dueTone(t) === "neutral" ? "var(--d-mute)" : `var(--d-${dueTone(t)})` }}>
+          {t.status === "Done" ? "Done" : dueText(t.dueIn)}
         </span>
       </div>
     </div>
@@ -595,13 +591,13 @@ function ListView({ rows, onRow, bulk }: { rows: Task[]; onRow: (t: Task) => voi
     },
     { key: "owner", label: "Owner", render: (t) => <PersonChip id={t.owner} />, sort: (t) => personById[t.owner]?.first ?? "" },
     { key: "area", label: "Area", render: (t) => <span className="text-d-mute">{t.area}</span>, sort: (t) => t.area, wide: true },
-    { key: "pri", label: "Priority", render: (t) => <Pill tone={PRI_TONE[t.priority]} mono>{t.priority}</Pill>, sort: (t) => PRI_RANK[t.priority] },
-    { key: "status", label: "Status", render: (t) => <Pill tone={STATUS_TONE[t.status]}>{t.status}</Pill>, sort: (t) => STATUSES.indexOf(t.status) },
+    { key: "pri", label: "Priority", render: (t) => <Pill tone={PRI_TONE[t.priority]}>{priorityLabel[t.priority]}</Pill>, sort: (t) => PRI_RANK[t.priority] },
+    { key: "status", label: "Status", render: (t) => <Pill tone={STATUS_TONE[t.status]}>{STATUS_LABEL[t.status]}</Pill>, sort: (t) => STATUSES.indexOf(t.status) },
     {
       key: "due",
       label: "Due",
       render: (t) => (
-        <span className="font-mono text-[12px]" style={{ color: dueTone(t) === "neutral" ? undefined : `var(--d-${dueTone(t)})` }}>
+        <span className="whitespace-nowrap text-[12.5px]" style={{ color: dueTone(t) === "neutral" ? undefined : `var(--d-${dueTone(t)})` }}>
           {dueText(t.dueIn)} <span className="text-d-mute">· {dueDate(t.dueIn)}</span>
         </span>
       ),
@@ -609,14 +605,14 @@ function ListView({ rows, onRow, bulk }: { rows: Task[]; onRow: (t: Task) => voi
     },
     {
       key: "subs",
-      label: "Subtasks",
+      label: "Steps",
       align: "right",
       wide: true,
       render: (t) => (t.subtasks?.length ? <span className="font-mono text-[11.5px] text-d-mute">{t.subtasks.filter((s) => s.done).length}/{t.subtasks.length}</span> : <span className="text-d-mute">–</span>),
       sort: (t) => t.subtasks?.length ?? 0,
     },
   ];
-  return <DataTable rows={rows} columns={columns} rowKey={(t) => t.id} search={(t) => `${t.title} ${t.id} ${personById[t.owner]?.name} ${t.area}`} searchPlaceholder="Search tasks, people, IDs" onRow={onRow} pageSize={12} bulk={bulk} dense />;
+  return <DataTable rows={rows} columns={columns} rowKey={(t) => t.id} search={(t) => `${t.title} ${t.id} ${personById[t.owner]?.name} ${t.area}`} searchPlaceholder="Search tasks or people" onRow={onRow} pageSize={12} bulk={bulk} dense />;
 }
 
 function PeopleView({ tasks, all, onOpen, onReassign }: { tasks: Task[]; all: Task[]; onOpen: (id: string) => void; onReassign: (t: Task, to: string, why?: string) => void }) {
@@ -634,15 +630,15 @@ function PeopleView({ tasks, all, onOpen, onReassign }: { tasks: Task[]; all: Ta
       {heavy && light && moveCandidate && heavy.load > CAPACITY * 0.6 && (
         <AgentNote
           className="mb-4"
-          title={`${heavy.p.first} is at ${Math.round((heavy.load / CAPACITY) * 100)}% of capacity; ${light.p.first} is at ${Math.round((light.load / CAPACITY) * 100)}%`}
+          title={`${heavy.p.first} is very busy (${Math.round((heavy.load / CAPACITY) * 100)}% full). ${light.p.first} has room (${Math.round((light.load / CAPACITY) * 100)}% full).`}
           action={
-            <Btn size="sm" variant="solid" icon={ArrowRightLeft} onClick={() => onReassign(moveCandidate, light.p.id, "Rebalanced by the workload agent.")}>
+            <Btn size="sm" variant="solid" icon={ArrowRightLeft} onClick={() => onReassign(moveCandidate, light.p.id, "AI suggested this to balance the workload.")}>
               Move &ldquo;{moveCandidate.title.slice(0, 38)}
               {moveCandidate.title.length > 38 ? "…" : ""}&rdquo; to {light.p.first}
             </Btn>
           }
         >
-          Same role, {heavy.load - light.load} load points apart. Moving one {moveCandidate.priority} task evens the week without touching anything client-facing that is due today.
+          They do the same job. Moving one {priorityLabel[moveCandidate.priority].toLowerCase()}-priority task balances the week without touching any client work due today.
         </AgentNote>
       )}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -657,36 +653,34 @@ function PeopleView({ tasks, all, onOpen, onReassign }: { tasks: Task[]; all: Ta
                   <p className="truncate text-[12px] text-d-mute">{p.title}</p>
                 </div>
                 <div className="text-right">
-                  <p className="tnum font-serif text-[24px] leading-none">{list.length}</p>
-                  <p className="text-[10.5px] uppercase tracking-[0.14em] text-d-mute">open</p>
+                  <p className="tnum text-[22px] font-semibold leading-none tracking-[-0.02em]">{list.length}</p>
+                  <p className="mt-0.5 text-[12px] text-d-mute">open</p>
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2">
                 <Meter value={load} max={CAPACITY} tone={pct > 100 ? "late" : pct > 75 ? "warn" : "ok"} />
-                <span className="w-10 shrink-0 text-right font-mono text-[11px] text-d-mute">{pct}%</span>
+                <span className="w-12 shrink-0 text-right text-[11.5px] text-d-mute">{pct}% full</span>
               </div>
               <p className="mt-1.5 flex gap-3 text-[11.5px] text-d-mute">
                 <span>
-                  load <b className="font-mono text-d-ink">{load}</b>/{CAPACITY}
+                  Workload <b className="font-medium text-d-ink">{load}</b> of {CAPACITY}
                 </span>
-                {overdue > 0 && <span className="text-d-late">{overdue} overdue</span>}
+                {overdue > 0 && <span className="text-d-late">{overdue} late</span>}
                 <span>{done} done</span>
               </p>
               <ul className="mt-3 space-y-1 border-t border-d-line pt-2.5">
                 {list.slice(0, 4).map((t) => (
                   <li key={t.id}>
                     <button type="button" onClick={() => onOpen(t.id)} className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-[12.5px] hover:bg-d-sunk">
-                      <Pill tone={PRI_TONE[t.priority]} mono>
-                        {t.priority}
-                      </Pill>
+                      <Pill tone={PRI_TONE[t.priority]}>{priorityLabel[t.priority]}</Pill>
                       <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                      <span className="shrink-0 font-mono text-[10.5px]" style={{ color: dueTone(t) === "neutral" ? "var(--d-mute)" : `var(--d-${dueTone(t)})` }}>
+                      <span className="shrink-0 text-[11px]" style={{ color: dueTone(t) === "neutral" ? "var(--d-mute)" : `var(--d-${dueTone(t)})` }}>
                         {dueText(t.dueIn)}
                       </span>
                     </button>
                   </li>
                 ))}
-                {list.length === 0 && <li className="px-1 py-1 text-[12px] text-d-mute">Nothing open in this filter.</li>}
+                {list.length === 0 && <li className="px-1 py-1 text-[12px] text-d-mute">Nothing open here.</li>}
                 {list.length > 4 && <li className="px-1 text-[11.5px] text-d-mute">+{list.length - 4} more</li>}
               </ul>
             </section>
@@ -723,13 +717,13 @@ function PlanPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="flex items-center gap-2">
-            <AIMark label="Day planner" />
-            {plan.state === "done" && d && <span className="font-mono text-[11.5px] text-d-mute">{d.order.length} tasks · {Math.floor(d.minutes / 60)}h {d.minutes % 60}m focused · {d.delegate.length} to hand off</span>}
+            <AIMark label="AI day plan" />
+            {plan.state === "done" && d && <span className="text-[12px] text-d-mute">{d.order.length} tasks · about {Math.floor(d.minutes / 60)}h {d.minutes % 60}m of work · {d.delegate.length} to hand over</span>}
           </p>
-          <h3 className="mt-2 font-serif text-[22px] font-medium leading-tight">{plan.state === "done" ? `${meFirst}, here is today in order` : "Planning your day…"}</h3>
+          <h3 className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.015em]">{plan.state === "done" ? `${meFirst}, here is today in order` : "Planning your day…"}</h3>
         </div>
         <Btn size="sm" variant="ghost" onClick={onClose}>
-          Dismiss
+          Close
         </Btn>
       </div>
       {plan.state === "thinking" && (
@@ -745,14 +739,14 @@ function PlanPanel({
       {plan.state === "done" && d && (
         <div className="mt-4 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <div>
-            <SectionLabel>Order of work</SectionLabel>
-            {d.order.length === 0 && <p className="text-[13px] text-d-mute">Nothing left on your plate. Everything open is either delegated or done.</p>}
+            <SectionLabel>Do these in order</SectionLabel>
+            {d.order.length === 0 && <p className="text-[13px] text-d-mute">Nothing left on your plate. Everything is either handed over or done.</p>}
             <ol className="space-y-1.5">
               {d.order.map((o, i) => {
                 const live = tasks.find((t) => t.id === o.task.id) ?? o.task;
                 return (
                   <li key={o.task.id} className="flex items-start gap-3 rounded-[12px] bg-d-panel px-3 py-2.5 shadow-[0_0_0_1px_var(--d-line)]">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-d-ink font-mono text-[11px] font-semibold text-d-paper">{i + 1}</span>
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-d-ink text-[11px] font-semibold text-d-paper">{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <button type="button" onClick={() => onOpen(o.task.id)} className="block w-full truncate text-left text-[13.5px] font-medium hover:underline">
                         {live.title}
@@ -760,8 +754,8 @@ function PlanPanel({
                       <p className="text-[12px] text-d-mute">{o.why}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="font-mono text-[12px] font-medium">{o.at}</p>
-                      <p className="font-mono text-[10.5px] text-d-mute">{o.mins} min</p>
+                      <p className="text-[12.5px] font-medium">{o.at}</p>
+                      <p className="text-[11px] text-d-mute">{o.mins} min</p>
                     </div>
                     {live.status === "Todo" && i === 0 && (
                       <Btn size="sm" variant="soft" onClick={() => onStart(live)}>
@@ -774,8 +768,8 @@ function PlanPanel({
             </ol>
           </div>
           <div>
-            <SectionLabel>Hand these off</SectionLabel>
-            {d.delegate.length === 0 && <p className="text-[13px] text-d-mute">Everything on your list needs you. Nothing to delegate today.</p>}
+            <SectionLabel>Hand these over</SectionLabel>
+            {d.delegate.length === 0 && <p className="text-[13px] text-d-mute">Everything on your list needs you. Nothing to hand over today.</p>}
             <ul className="space-y-2">
               {d.delegate.map((x) => {
                 const done = handed.has(x.task.id);
@@ -796,11 +790,11 @@ function PlanPanel({
                           className="ml-auto"
                           icon={ArrowRightLeft}
                           onClick={() => {
-                            onReassign(x.task, x.to, "Suggested by the day planner.");
+                            onReassign(x.task, x.to, "Suggested by the AI day plan.");
                             setHanded((s) => new Set(s).add(x.task.id));
                           }}
                         >
-                          Reassign
+                          Hand over
                         </Btn>
                       )}
                     </div>
@@ -847,7 +841,7 @@ function TaskSheet({
       width={560}
       eyebrow={`${t.id} · ${t.area}`}
       title={t.title}
-      sub={`Owned by ${personById[t.owner]?.name} · due ${dueText(t.dueIn).toLowerCase()} (${dueDate(t.dueIn)})`}
+      sub={`${personById[t.owner]?.name} · ${t.status === "Done" ? "done" : `due ${dueText(t.dueIn).toLowerCase()} (${dueDate(t.dueIn)})`}`}
       footer={
         <>
           {t.status !== "Done" ? (
@@ -863,11 +857,11 @@ function TaskSheet({
       <div className="space-y-5">
         <div>
           <SectionLabel>Status</SectionLabel>
-          <Segmented size="sm" options={STATUSES} value={t.status} onChange={onStatus} />
+          <Segmented size="sm" options={STATUS_OPTIONS} value={t.status} onChange={onStatus} />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Owner (reassign)">
+          <Field label="Owner">
             <select className={inputClass} value={t.owner} onChange={(e) => onReassign(e.target.value)}>
               {team.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -877,7 +871,7 @@ function TaskSheet({
             </select>
           </Field>
           <Field label="Due">
-            <select className={inputClass} value={t.dueIn} onChange={(e) => onPatch({ dueIn: Number(e.target.value) }, `due changed to ${dueText(Number(e.target.value)).toLowerCase()}`)}>
+            <select className={inputClass} value={t.dueIn} onChange={(e) => onPatch({ dueIn: Number(e.target.value) }, `changed the due date to ${dueText(Number(e.target.value)).toLowerCase()}`)}>
               {Array.from(new Set([t.dueIn, 0, 1, 2, 3, 5, 7, 14])).sort((a, b) => a - b).map((d) => (
                 <option key={d} value={d}>
                   {dueText(d)} · {dueDate(d)}
@@ -886,14 +880,16 @@ function TaskSheet({
             </select>
           </Field>
           <Field label="Priority">
-            <select className={inputClass} value={t.priority} onChange={(e) => onPatch({ priority: e.target.value as Task["priority"] }, `priority set to ${e.target.value}`)}>
+            <select className={inputClass} value={t.priority} onChange={(e) => onPatch({ priority: e.target.value as Task["priority"] }, `set priority to ${priorityLabel[e.target.value as Task["priority"]].toLowerCase()}`)}>
               {PRIORITIES.map((p) => (
-                <option key={p}>{p}</option>
+                <option key={p} value={p}>
+                  {priorityLabel[p]}
+                </option>
               ))}
             </select>
           </Field>
           <Field label="Area">
-            <select className={inputClass} value={t.area} onChange={(e) => onPatch({ area: e.target.value as Task["area"] }, `area set to ${e.target.value}`)}>
+            <select className={inputClass} value={t.area} onChange={(e) => onPatch({ area: e.target.value as Task["area"] }, `moved it to ${e.target.value}`)}>
               {AREAS.map((a) => (
                 <option key={a}>{a}</option>
               ))}
@@ -902,29 +898,29 @@ function TaskSheet({
         </div>
 
         <AgentNote
-          title="Where this stands"
+          title="AI summary"
           action={
             subs.length === 0 ? (
-              <Btn size="sm" variant="solid" icon={Wand2} onClick={() => { onPatch({ subtasks: SUBTASK_TEMPLATES[t.area].map((s) => ({ title: s, done: false })) }, "AI broke it into subtasks"); toast("Broken into 4 subtasks", { description: t.title }); }}>
-                Break into subtasks
+              <Btn size="sm" variant="solid" icon={Wand2} onClick={() => { onPatch({ subtasks: SUBTASK_TEMPLATES[t.area].map((s) => ({ title: s, done: false })) }, "used AI to split it into steps"); toast("Split into 4 steps", { description: t.title }); }}>
+                Split into steps with AI
               </Btn>
             ) : undefined
           }
         >
           {t.status === "Done"
-            ? `Closed. ${personById[t.owner]?.first} earned 10 points for it.`
-            : `${subs.length ? `${doneSubs} of ${subs.length} steps done. ` : ""}${t.dueIn < 0 ? `It is ${-t.dueIn} days late; ` : ""}${lastComment ? `last word from ${personById[lastComment.who]?.first ?? "the team"}: “${lastComment.text}” ` : ""}Next step: ${subs.find((s) => !s.done)?.title.toLowerCase() ?? (t.status === "Review" ? "get it reviewed and close" : "start and post an update by 5 PM")}.`}
+            ? `Done. ${personById[t.owner]?.first} earned 10 points for it.`
+            : `${subs.length ? `${doneSubs} of ${subs.length} steps done. ` : ""}${t.dueIn < 0 ? `It is ${dueText(t.dueIn)}. ` : ""}${lastComment ? `Latest from ${personById[lastComment.who]?.first ?? "the team"}: “${lastComment.text}” ` : ""}Next: ${subs.find((s) => !s.done)?.title.toLowerCase() ?? (t.status === "Review" ? "get it checked and finish" : "start it and post an update by 5 PM")}.`}
         </AgentNote>
 
         <div>
-          <SectionLabel action={subs.length > 0 && <span className="font-mono text-[11px] text-d-mute">{doneSubs}/{subs.length}</span>}>Subtasks</SectionLabel>
+          <SectionLabel action={subs.length > 0 && <span className="text-[12px] text-d-mute">{doneSubs} of {subs.length} done</span>}>Steps</SectionLabel>
           {subs.length > 0 && <Meter value={doneSubs} max={subs.length} tone={doneSubs === subs.length ? "ok" : "accent"} className="mb-2" />}
           <ul className="space-y-0.5">
             {subs.map((s, i) => (
               <li key={`${s.title}-${i}`}>
                 <button
                   type="button"
-                  onClick={() => onPatch({ subtasks: subs.map((x, k) => (k === i ? { ...x, done: !x.done } : x)) }, `${s.done ? "reopened" : "ticked"} “${s.title}”`)}
+                  onClick={() => onPatch({ subtasks: subs.map((x, k) => (k === i ? { ...x, done: !x.done } : x)) }, `${s.done ? "unticked" : "ticked"} “${s.title}”`)}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-d-sunk"
                 >
                   <span className={cn("flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-[5px] border", s.done ? "border-d-accent bg-d-accent text-white" : "border-d-line bg-d-panel")}>{s.done && <Check className="h-3 w-3" strokeWidth={3} />}</span>
@@ -938,17 +934,17 @@ function TaskSheet({
             onSubmit={(e) => {
               e.preventDefault();
               if (!newSub.trim()) return;
-              onPatch({ subtasks: [...subs, { title: newSub.trim(), done: false }] }, `added subtask “${newSub.trim()}”`);
+              onPatch({ subtasks: [...subs, { title: newSub.trim(), done: false }] }, `added the step “${newSub.trim()}”`);
               setNewSub("");
             }}
           >
-            <input className={cn(inputClass, "h-9")} value={newSub} onChange={(e) => setNewSub(e.target.value)} placeholder="Add a subtask" />
-            <Btn type="submit" size="md" icon={Plus} aria-label="Add subtask" />
+            <input className={cn(inputClass, "h-9")} value={newSub} onChange={(e) => setNewSub(e.target.value)} placeholder="Add a step" />
+            <Btn type="submit" size="md" icon={Plus} aria-label="Add step" />
           </form>
         </div>
 
         <div>
-          <Segmented size="sm" options={[{ value: "comments", label: "Comments", count: comments.length }, { value: "activity", label: "Activity", count: trail.length }]} value={tab} onChange={setTab} />
+          <Segmented size="sm" options={[{ value: "comments", label: "Comments", count: comments.length }, { value: "activity", label: "History", count: trail.length }]} value={tab} onChange={setTab} />
           {tab === "comments" ? (
             <div className="mt-3">
               <ul className="space-y-3">
@@ -974,7 +970,7 @@ function TaskSheet({
                   setDraft("");
                 }}
               >
-                <input className={cn(inputClass, "h-9")} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Comment, or @${personById[t.owner]?.first} for an update`} />
+                <input className={cn(inputClass, "h-9")} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Write a comment, or @${personById[t.owner]?.first} to ask for an update`} />
                 <Btn type="submit" variant="solid" icon={Send} aria-label="Post comment" />
               </form>
             </div>
@@ -984,9 +980,9 @@ function TaskSheet({
                 <li key={a.id} className="flex items-start gap-2.5 text-[12.5px]">
                   <PersonAvatar id={a.who} size={22} />
                   <span className="min-w-0 flex-1">
-                    <b className="font-medium">{a.who === "agent" ? "Agent" : personById[a.who]?.first}</b> {a.text}
+                    <b className="font-medium">{a.who === "agent" ? "AI" : personById[a.who]?.first}</b> {a.text}
                   </span>
-                  <span className="shrink-0 font-mono text-[10.5px] text-d-mute">{a.at}</span>
+                  <span className="shrink-0 text-[11px] text-d-mute">{a.at}</span>
                 </li>
               ))}
             </ol>
@@ -1012,12 +1008,12 @@ function CreateModal({ open, onOpenChange, meId, onCreate }: { open: boolean; on
     if (g.owner) setOwner(g.owner);
     if (g.priority) setPriority(g.priority);
     if (g.dueIn !== undefined) setDueIn(g.dueIn);
-    const parts = [g.area && `${g.area}`, g.owner && `owner ${personById[g.owner].first}`, g.priority && g.priority, g.dueIn !== undefined && dueText(g.dueIn).toLowerCase()].filter(Boolean);
-    setGuessed(parts.length ? `Set ${parts.join(", ")} from the wording.` : "Couldn't infer much; defaults kept.");
+    const parts = [g.area && `${g.area}`, g.owner && `owner ${personById[g.owner].first}`, g.priority && `${priorityLabel[g.priority].toLowerCase()} priority`, g.dueIn !== undefined && `due ${dueText(g.dueIn).toLowerCase()}`].filter(Boolean);
+    setGuessed(parts.length ? `Filled in ${parts.join(", ")} from your wording.` : "Couldn't tell much from the wording, so nothing changed.");
   }
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="New task" sub="Lands on the board and on the owner's My Today." width={600}>
+    <Modal open={open} onOpenChange={onOpenChange} title="New task" sub="It shows up on the board and on the owner's Home page." width={600}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -1033,7 +1029,7 @@ function CreateModal({ open, onOpenChange, meId, onCreate }: { open: boolean; on
           <div className="flex gap-2">
             <input autoFocus className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => title.trim().length > 8 && !guessed && autofill()} placeholder="e.g. Reconcile Razorpay settlements for 16 Oct, urgent" />
             <Btn icon={Sparkles} onClick={autofill} disabled={!title.trim()} className="h-10">
-              Auto-fill
+              Fill in with AI
             </Btn>
           </div>
         </Field>
@@ -1060,7 +1056,7 @@ function CreateModal({ open, onOpenChange, meId, onCreate }: { open: boolean; on
             </select>
           </Field>
           <Field label="Priority">
-            <Segmented size="sm" options={PRIORITIES} value={priority} onChange={setPriority} />
+            <Segmented size="sm" options={PRIORITY_OPTIONS} value={priority} onChange={setPriority} />
           </Field>
           <Field label="Due">
             <select className={inputClass} value={dueIn} onChange={(e) => setDueIn(Number(e.target.value))}>
@@ -1074,12 +1070,12 @@ function CreateModal({ open, onOpenChange, meId, onCreate }: { open: boolean; on
         </div>
         <label className="flex items-center gap-2 text-[13px]">
           <input type="checkbox" checked={withSubs} onChange={(e) => setWithSubs(e.target.checked)} className="h-4 w-4 accent-[var(--d-accent)]" />
-          Add the standard {area.toLowerCase()} checklist as subtasks
+          Add the usual {area.toLowerCase()} steps
           <ListChecks className="h-3.5 w-3.5 text-d-mute" />
         </label>
         <div className="flex items-center justify-between gap-2 border-t border-d-line pt-3">
           <span className="inline-flex items-center gap-1.5 text-[12px] text-d-mute">
-            <CalendarClock className="h-3.5 w-3.5" /> {personById[owner]?.first} is notified on HQ and WhatsApp.
+            <CalendarClock className="h-3.5 w-3.5" /> {personById[owner]?.first} gets a message on HQ and WhatsApp.
           </span>
           <div className="flex gap-2">
             <Btn onClick={() => onOpenChange(false)}>Cancel</Btn>

@@ -8,6 +8,7 @@ import { useHQ } from "../store";
 import { personById, team } from "../data";
 import type { Announcement } from "../types";
 import { AIMark, AgentNote, Btn, Field, Meter, Modal, PageHeader, Panel, PersonAvatar, PersonChip, Pill, SearchBox, SectionLabel, Segmented, Sheet, inputClass } from "../kit";
+import { hqModuleById } from "../nav";
 
 type Audience = Announcement["audience"];
 const AUDIENCES: Audience[] = ["Everyone", "Sales", "Delivery", "Ops"];
@@ -20,26 +21,26 @@ const allBut = (...out: string[]) => team.map((p) => p.id).filter((id) => !out.i
 
 /** Older posts so the feed has a real history; merged into the shared store once. */
 const archive: Announcement[] = [
-  { id: "A-h01", title: "Razorpay EMI now live on Accelerator", body: "Students can pay ₹74,999 as 3 × ₹25,000 via Razorpay EMI or UPI Autopay. Use the payment link from the CRM; don't share personal UPI IDs.", by: "sahil", at: "Mon, 10:20 AM", audience: "Sales", reactions: { "🙏": 4, "👍": 3 }, acks: ["rohan", "sneha", "arjun", "imran"] },
+  { id: "A-h01", title: "Razorpay EMI now live on Accelerator", body: "Students can pay ₹74,999 as 3 × ₹25,000 via Razorpay EMI or UPI Autopay. Use the payment link from the Call List; don't share personal UPI IDs.", by: "sahil", at: "Mon, 10:20 AM", audience: "Sales", reactions: { "🙏": 4, "👍": 3 }, acks: ["rohan", "sneha", "arjun", "imran"] },
   { id: "A-h02", title: "Batch 14 Zoom links and host roster", body: "Day 1 host Amit, co-host Neha, chat moderators Priya and Imran. Waiting room on, recording to cloud. Backup link pinned in the WhatsApp group.", by: "aditya", at: "Sun, 7:30 PM", audience: "Everyone", reactions: { "👍": 8 }, acks: allBut("aditya", "kavya") },
-  { id: "A-h03", title: "Care Dental case study is live", body: "Chair utilisation 61% → 84% in 6 weeks. Use it on every clinic and healthcare call. The deck is in the Resource Library under Case studies.", by: "meera", at: "Sat, 4:10 PM", audience: "Everyone", reactions: { "👏": 9, "🔥": 4 }, acks: allBut("meera", "vikram") },
-  { id: "A-h04", title: "New objection script: “mujhe sochna padega”", body: "When an owner says they need to think, ask what specifically, and offer the 7-day blueprint call instead of a discount. Script v3 is in the library. Roleplay at Thursday's drill.", by: "rohan", at: "Fri, 6:45 PM", audience: "Sales", reactions: { "💪": 5 }, acks: ["sneha", "arjun", "kavya", "imran"] },
+  { id: "A-h03", title: "Care Dental case study is live", body: "Chair utilisation 61% → 84% in 6 weeks. Use it on every clinic and healthcare call. The deck is in the Library under Case studies.", by: "meera", at: "Sat, 4:10 PM", audience: "Everyone", reactions: { "👏": 9, "🔥": 4 }, acks: allBut("meera", "vikram") },
+  { id: "A-h04", title: "New objection script: “mujhe sochna padega”", body: "When an owner says they need to think, ask what specifically, and offer the 7-day planning call instead of a discount. Script v3 is in the Library. We'll practise it at Thursday's sales session.", by: "rohan", at: "Fri, 6:45 PM", audience: "Sales", reactions: { "💪": 5 }, acks: ["sneha", "arjun", "kavya", "imran"] },
   { id: "A-h05", title: "Apollo Pharma expiry radar shipped", body: "Vikram shipped the expiry radar to production. The client flagged ₹3.4 L of near-expiry stock on day one. Great save for the account.", by: "neha", at: "Fri, 11:30 AM", audience: "Everyone", reactions: { "🚀": 10, "👏": 6 }, acks: allBut("neha") },
   { id: "A-h06", title: "GST invoices: new format from 1 Nov", body: "Every invoice must carry the HSN/SAC code 998314 and the student's GSTIN if they have one. Razorpay templates are updated; manual invoices go through Sahil.", by: "sahil", at: "Thu, 3:00 PM", audience: "Everyone", reactions: { "👍": 6 }, acks: allBut("sahil", "arjun", "meera") },
-  { id: "A-h07", title: "Delivery SLA: client WhatsApp replies within 2 hours", body: "During working hours, every client message gets a human reply within 2 hours, even if it's 'checking, will revert by 5'. The build monitor will flag breaches.", by: "neha", at: "Thu, 9:15 AM", audience: "Delivery", reactions: { "👍": 2 }, acks: ["vikram", "priya"] },
-  { id: "A-h08", title: "Ad budget for Batch 15 approved", body: "₹13.5 L for the 30-day window, ₹45k/day cap. CPL guardrail ₹55; anything above pauses automatically.", by: "amit", at: "Wed, 5:40 PM", audience: "Ops", reactions: { "📈": 3 }, acks: ["meera", "sahil", "aditya"] },
-  { id: "A-h09", title: "Welcome Imran to the sales team", body: "Imran joins as our first lead qualifier (SDR). He'll own the first 15 minutes of every new Meta lead. Say hi in the sales group.", by: "rohan", at: "Tue, 10:00 AM", audience: "Everyone", reactions: { "👋": 11, "🎉": 7 }, acks: allBut("rohan") },
-  { id: "A-h10", title: "Office closed for Dussehra", body: "Office closed on Dussehra. Agents run follow-ups as usual; on-call: Rohan for sales, Vikram for builds.", by: "aditya", at: "12 Oct", audience: "Everyone", reactions: { "🙏": 9 }, acks: allBut("aditya") },
-  { id: "A-h11", title: "Monthly numbers: September", body: "₹1.84 Cr booked, ₹1.52 Cr collected, 2 builds live. Close rate 14.2%. Thank you all; October target is ₹2.1 Cr.", by: "amit", at: "1 Oct", audience: "Everyone", reactions: { "🔥": 12, "👏": 8 }, acks: allBut("amit") },
-  { id: "A-h12", title: "Priya is our Coach of the Month", body: "92% of her Batch 12 students completed the blueprint. She ran 14 extra office hours. Gift voucher on its way.", by: "neha", at: "30 Sep", audience: "Everyone", reactions: { "👏": 12, "🏆": 6 }, acks: allBut("neha") },
+  { id: "A-h07", title: "Delivery rule: reply to client WhatsApps within 2 hours", body: "During working hours, every client message gets a reply from a person within 2 hours, even if it's 'checking, will revert by 5'. AI will flag any slow replies.", by: "neha", at: "Thu, 9:15 AM", audience: "Delivery", reactions: { "👍": 2 }, acks: ["vikram", "priya"] },
+  { id: "A-h08", title: "Ad budget for Batch 15 approved", body: "₹13.5 L for 30 days, up to ₹45k a day. Any ad costing more than ₹55 per lead pauses automatically.", by: "amit", at: "Wed, 5:40 PM", audience: "Ops", reactions: { "📈": 3 }, acks: ["meera", "sahil", "aditya"] },
+  { id: "A-h09", title: "Welcome Imran to the sales team", body: "Imran joins as our first lead screener. He'll make the first call to every new Meta lead within 15 minutes. Say hi in the sales group.", by: "rohan", at: "Tue, 10:00 AM", audience: "Everyone", reactions: { "👋": 11, "🎉": 7 }, acks: allBut("rohan") },
+  { id: "A-h10", title: "Office closed for Dussehra", body: "Office closed on Dussehra. AI sends follow-ups as usual. On call: Rohan for sales, Vikram for client projects.", by: "aditya", at: "12 Oct", audience: "Everyone", reactions: { "🙏": 9 }, acks: allBut("aditya") },
+  { id: "A-h11", title: "Monthly numbers: September", body: "₹1.84 Cr booked, ₹1.52 Cr collected, 2 client projects live. 14.2% of calls became sales. Thank you all; October target is ₹2.1 Cr.", by: "amit", at: "1 Oct", audience: "Everyone", reactions: { "🔥": 12, "👏": 8 }, acks: allBut("amit") },
+  { id: "A-h12", title: "Priya is our Coach of the Month", body: "92% of her Batch 12 students finished their business plan. She ran 14 extra office hours. Gift voucher on its way.", by: "neha", at: "30 Sep", audience: "Everyone", reactions: { "👏": 12, "🏆": 6 }, acks: allBut("neha") },
 ];
 
 const datebook = [
   { d: "25 Oct", label: "Diwali leave calendar closes", tone: "warn" as const },
   { d: "29 Oct", label: "Batch 15 registrations open", tone: "info" as const },
-  { d: "6 Nov", label: "Dhanteras · jewellery clients peak day", tone: "accent" as const },
+  { d: "6 Nov", label: "Dhanteras · busiest day for jewellery clients", tone: "accent" as const },
   { d: "8 Nov", label: "Diwali · office closed", tone: "ok" as const },
-  { d: "10–11 Nov", label: "Bhai Dooj · skeleton crew", tone: "neutral" as const },
+  { d: "10–11 Nov", label: "Bhai Dooj · small team in office", tone: "neutral" as const },
   { d: "14 Nov", label: "Batch 15 workshop, day 1", tone: "info" as const },
 ];
 
@@ -99,8 +100,8 @@ export default function Announcements() {
 
   const ack = (a: Announcement) => {
     patch(a.id, (x) => ({ acks: x.acks.includes(me.id) ? x.acks : [...x.acks, me.id] }));
-    hq.log(`acknowledged "${a.title}"`, "ok");
-    toast.success("Acknowledged", { description: a.title });
+    hq.log(`marked "${a.title}" as read`, "ok");
+    toast.success("Marked as read", { description: a.title });
   };
   const react = (a: Announcement, e: string) => {
     const has = (mine[a.id] ?? []).includes(e);
@@ -110,9 +111,9 @@ export default function Announcements() {
   const nudge = (a: Announcement, ids: string[]) => {
     if (!ids.length) return;
     setNudged((n) => ({ ...n, [a.id]: [...(n[a.id] ?? []), ...ids] }));
-    hq.notify({ kind: "announcement", title: `Reminder: please acknowledge "${a.title}"`, body: `Sent to ${ids.map((i) => personById[i]?.first).join(", ")}`, href: "/hq/announcements" }, { toast: false });
-    hq.log(`nudged ${ids.length} teammate${ids.length > 1 ? "s" : ""} to read "${a.title}"`, "info");
-    toast.success(`Nudged ${ids.length} on HQ and WhatsApp`, { description: ids.map((i) => personById[i]?.first).join(", ") });
+    hq.notify({ kind: "announcement", title: `Reminder: please read "${a.title}"`, body: `Sent to ${ids.map((i) => personById[i]?.first).join(", ")}`, href: "/hq/announcements" }, { toast: false });
+    hq.log(`reminded ${ids.length} teammate${ids.length > 1 ? "s" : ""} to read "${a.title}"`, "info");
+    toast.success(`Reminder sent to ${ids.length} on HQ and WhatsApp`, { description: ids.map((i) => personById[i]?.first).join(", ") });
   };
   const togglePin = (a: Announcement) => {
     patch(a.id, (x) => ({ pinned: !x.pinned }));
@@ -146,9 +147,9 @@ export default function Announcements() {
   return (
     <div>
       <PageHeader
-        kicker="Workspace"
+        icon={hqModuleById.announcements.icon}
         title="Announcements"
-        sub="Company updates that need to be read, not just sent. Every post tracks who has acknowledged it."
+        sub="Company news. Read each post and tap “Got it” so everyone knows you've seen it."
         actions={
           <>
             {unreadMine.length > 0 && (
@@ -156,15 +157,15 @@ export default function Announcements() {
                 icon={CheckCheck}
                 onClick={() => {
                   setAnnouncements((cur) => cur.map((a) => (unreadMine.some((u) => u.id === a.id) ? { ...a, acks: [...a.acks, me.id] } : a)));
-                  hq.log(`acknowledged ${unreadMine.length} announcements`, "ok");
-                  toast.success(`Acknowledged ${unreadMine.length} posts`);
+                  hq.log(`marked ${unreadMine.length} announcements as read`, "ok");
+                  toast.success(`Marked ${unreadMine.length} posts as read`);
                 }}
               >
-                Acknowledge all ({unreadMine.length})
+                Mark all {unreadMine.length} as read
               </Btn>
             )}
             <Btn variant="solid" icon={Plus} onClick={() => setCompose(true)}>
-              New announcement
+              Write announcement
             </Btn>
           </>
         }
@@ -182,16 +183,13 @@ export default function Announcements() {
           value={state}
           onChange={setState}
           options={[
-            { value: "all", label: "Any" },
-            { value: "unread", label: "Unread by me", count: unreadMine.length },
+            { value: "all", label: "All posts" },
+            { value: "unread", label: "Not read by me", count: unreadMine.length },
             { value: "pinned", label: "Pinned" },
-            { value: "low", label: "Under 80% read" },
+            { value: "low", label: "Few people read" },
           ]}
         />
-        <SearchBox value={q} onChange={setQ} placeholder="Search posts" className="w-full sm:w-56" />
-        <div className="ml-auto">
-          <Segmented size="sm" value={sort} onChange={setSort} options={[{ value: "new", label: "Newest" }, { value: "acks", label: "Least read" }]} />
-        </div>
+        <SearchBox value={q} onChange={setQ} placeholder="Search posts" className="w-full sm:ml-auto sm:w-56" />
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -200,46 +198,50 @@ export default function Announcements() {
           {pinned.map((a) => (
             <Post key={a.id} a={a} mine={mine[a.id] ?? []} nudged={nudged[a.id] ?? []} onAck={ack} onReact={react} onPin={togglePin} onRemove={remove} onRoster={() => setRoster(a.id)} onNudge={nudge} />
           ))}
-          {rest.length > 0 && <SectionLabel className="pt-2">{sort === "acks" ? "Least read first" : "Latest"}</SectionLabel>}
+          {rest.length > 0 && (
+            <SectionLabel className="pt-2" action={<Segmented size="sm" value={sort} onChange={setSort} options={[{ value: "new", label: "Newest" }, { value: "acks", label: "Least read" }]} />}>
+              {sort === "acks" ? "Least read first" : "Latest"}
+            </SectionLabel>
+          )}
           {rest.map((a) => (
             <Post key={a.id} a={a} mine={mine[a.id] ?? []} nudged={nudged[a.id] ?? []} onAck={ack} onReact={react} onPin={togglePin} onRemove={remove} onRoster={() => setRoster(a.id)} onNudge={nudge} />
           ))}
-          {visible.length === 0 && <div className="desk-card p-10 text-center text-[13px] text-d-mute">Nothing matches these filters.</div>}
+          {visible.length === 0 && <div className="desk-card p-10 text-center text-[13px] text-d-mute">No posts match. Try a different filter.</div>}
         </div>
 
         <div className="min-w-0 space-y-5">
-          <AgentNote title="This week in three lines" action={<Btn size="sm" variant="soft" icon={MessageCircle} onClick={() => hq.openAsk("Summarise this week's announcements and what each team needs to do")}>Ask a follow-up</Btn>}>
+          <AgentNote title="This week, in short" action={<Btn size="sm" variant="soft" icon={MessageCircle} onClick={() => hq.openAsk("Summarise this week's announcements and what each team needs to do")}>Ask AI more</Btn>}>
             <ol className="mt-1 list-decimal space-y-1 pl-4">
-              <li>Batch 14 hit 1,248 seats; sales calls every Q&amp;A stayer within 24 hours.</li>
-              <li>Sales target moves to 18% close rate with the industry-desk demo flow.</li>
+              <li>Batch 14 had 1,248 sign-ups. Sales calls everyone who stayed for the Q&amp;A within 24 hours.</li>
+              <li>New sales target: close 18% of calls, using the industry dashboard demo.</li>
               <li>Balaji goes live Friday; mark Diwali leave by 25 Oct.</li>
             </ol>
           </AgentNote>
 
-          <Panel title="Read receipts" sub={`${Math.round((totalAck / (totalSlots || 1)) * 100)}% of all posts acknowledged`} icon={BellRing}>
+          <Panel title="Who has read what" sub={`${Math.round((totalAck / (totalSlots || 1)) * 100)}% of posts read by their team`} icon={BellRing}>
             <Meter value={totalAck} max={totalSlots || 1} tone="ok" />
-            <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-d-mute">Still owes a read</p>
+            <p className="mt-4 text-[12.5px] font-medium text-d-mute">Still to read</p>
             <ul className="mt-2 space-y-2">
               {owe.slice(0, 8).map(({ p, list }) => (
                 <li key={p.id} className="flex items-center gap-2">
                   <PersonChip id={p.id} sub={list[0]?.title} />
-                  <span className="ml-auto font-mono text-[12px] text-d-late">{list.length}</span>
+                  <span className="tnum ml-auto text-[12.5px] font-medium text-d-late" title={`${list.length} posts not read`}>{list.length}</span>
                   <Btn size="sm" variant="ghost" onClick={() => list.forEach((a) => nudge(a, [p.id]))}>
-                    Nudge
+                    Remind
                   </Btn>
                 </li>
               ))}
-              {owe.length === 0 && <li className="text-[12.5px] text-d-mute">Everyone is up to date.</li>}
+              {owe.length === 0 && <li className="text-[12.5px] text-d-mute">Everyone has read everything.</li>}
             </ul>
           </Panel>
 
-          <Panel title="Company calendar" sub="Festive season, batches and deadlines" icon={CalendarDays}>
+          <Panel title="Company calendar" sub="Holidays, batches and deadlines" icon={CalendarDays}>
             <ul className="space-y-2.5">
               {datebook.map((d) => (
                 <li key={d.d} className="flex items-center gap-3">
-                  <span className="w-[74px] shrink-0 font-mono text-[11.5px] text-d-mute">{d.d}</span>
+                  <span className="tnum w-[74px] shrink-0 text-[12px] text-d-mute">{d.d}</span>
                   <span className="min-w-0 flex-1 truncate text-[13px]">{d.label}</span>
-                  <Pill tone={d.tone}>{d.tone === "warn" ? "deadline" : d.tone === "ok" ? "holiday" : d.tone === "accent" ? "festival" : d.tone === "info" ? "batch" : "leave"}</Pill>
+                  <Pill tone={d.tone}>{d.tone === "warn" ? "Deadline" : d.tone === "ok" ? "Holiday" : d.tone === "accent" ? "Festival" : d.tone === "info" ? "Batch" : "Leave"}</Pill>
                 </li>
               ))}
             </ul>
@@ -312,10 +314,10 @@ function Post({
                 <Pin className="h-3 w-3" /> Pinned
               </Pill>
             )}
-            <Pill>{a.audience}</Pill>
+            <Pill>{a.audience === "Everyone" ? "Everyone" : `${a.audience} team`}</Pill>
             {canEdit && (
               <>
-                <button type="button" onClick={() => onPin(a)} className="rounded-md p-1.5 text-d-mute hover:bg-d-sunk hover:text-d-ink" title={a.pinned ? "Unpin" : "Pin"}>
+                <button type="button" onClick={() => onPin(a)} className="rounded-md p-1.5 text-d-mute hover:bg-d-sunk hover:text-d-ink" title={a.pinned ? "Unpin" : "Pin to top"}>
                   {a.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
                 </button>
                 <button type="button" onClick={() => onRemove(a)} className="rounded-md p-1.5 text-d-mute hover:bg-d-sunk hover:text-d-late" title="Delete">
@@ -325,14 +327,14 @@ function Post({
             )}
           </div>
         </header>
-        <h2 className="mt-3.5 font-serif text-[22px] font-medium leading-snug tracking-[-0.01em]">{a.title}</h2>
+        <h2 className="mt-3.5 text-[19px] font-semibold leading-snug tracking-[-0.012em]">{a.title}</h2>
         <p className="mt-1.5 whitespace-pre-line text-[14px] leading-relaxed text-d-ink/85">{a.body}</p>
 
         {sum && (
           <div className="mt-3 rounded-[12px] border border-[color-mix(in_oklab,var(--d-gold)_35%,var(--d-line))] bg-[color-mix(in_oklab,var(--d-gold)_7%,var(--d-panel))] px-3.5 py-2.5 text-[13px]">
-            <p className="flex items-center gap-1.5 font-semibold"><Sparkles className="h-3.5 w-3.5 text-(--d-gold)" /> TL;DR</p>
+            <p className="flex items-center gap-1.5 font-semibold"><Sparkles className="h-3.5 w-3.5 text-(--d-gold)" /> In short</p>
             <p className="mt-0.5">{t.gist}</p>
-            {t.action && <p className="mt-1"><b>Your action:</b> {t.action}</p>}
+            {t.action && <p className="mt-1"><b>What you need to do:</b> {t.action}</p>}
           </div>
         )}
 
@@ -342,7 +344,7 @@ function Post({
             .map(([e, n]) => (
               <button key={e} type="button" onClick={() => onReact(a, e)} className={cn("inline-flex h-7 items-center gap-1 rounded-full border px-2 text-[12.5px] transition-colors", mine.includes(e) ? "border-d-accent bg-d-soft" : "border-d-line hover:bg-d-sunk")}>
                 <span>{e}</span>
-                <span className="tnum font-mono text-[11px]">{n}</span>
+                <span className="tnum text-[11.5px]">{n}</span>
               </button>
             ))}
           <div className="relative">
@@ -368,7 +370,7 @@ function Post({
             )}
           </div>
           <button type="button" onClick={() => setSum((s) => !s)} className="ml-1 inline-flex h-7 items-center gap-1 rounded-full px-2 text-[12px] font-medium text-[color-mix(in_oklab,var(--d-gold)_75%,black)] hover:bg-[color-mix(in_oklab,var(--d-gold)_10%,transparent)]">
-            <Sparkles className="h-3.5 w-3.5" /> {sum ? "Hide summary" : "Summarise"}
+            <Sparkles className="h-3.5 w-3.5" /> {sum ? "Hide short version" : "Short version"}
           </button>
         </div>
       </div>
@@ -381,8 +383,8 @@ function Post({
             ))}
           </span>
           <span className="text-[12.5px]">
-            Read by <b className="tnum font-mono">{read.length}/{all.length}</b>
-            {pending.length > 0 && <span className="text-d-mute"> · {pending.length} haven&apos;t acked</span>}
+            Read by <b className="tnum">{read.length} of {all.length}</b>
+            {pending.length > 0 && <span className="text-d-mute"> · {pending.length} still to read</span>}
           </span>
         </button>
         <div className="w-24">
@@ -391,16 +393,16 @@ function Post({
         <div className="ml-auto flex gap-1.5">
           {pending.length > 0 && canEdit && (
             <Btn size="sm" variant="ghost" icon={BellRing} disabled={pending.every((p) => nudged.includes(p))} onClick={() => onNudge(a, pending.filter((p) => !nudged.includes(p)))}>
-              {pending.every((p) => nudged.includes(p)) ? "Nudged" : `Nudge ${pending.length}`}
+              {pending.every((p) => nudged.includes(p)) ? "Reminder sent" : `Remind ${pending.length}`}
             </Btn>
           )}
           {needsMe ? (
             <Btn size="sm" variant="solid" icon={Check} onClick={() => onAck(a)}>
-              Acknowledge
+              Got it
             </Btn>
           ) : all.includes(me.id) ? (
             <span className="inline-flex items-center gap-1 text-[12px] text-d-ok">
-              <CheckCheck className="h-3.5 w-3.5" /> {a.by === me.id ? "Your post" : "You acked"}
+              <CheckCheck className="h-3.5 w-3.5" /> {a.by === me.id ? "Your post" : "You've read this"}
             </span>
           ) : null}
         </div>
@@ -418,30 +420,30 @@ function RosterSheet({ a, nudged, onClose, onNudge }: { a: Announcement | null; 
     <Sheet
       open={!!a}
       onOpenChange={(o) => !o && onClose()}
-      eyebrow={a ? `${a.audience} · ${a.at}` : ""}
+      eyebrow={a ? `${a.audience === "Everyone" ? "Everyone" : `${a.audience} team`} · ${a.at}` : ""}
       title={a?.title ?? ""}
-      sub={a ? `${all.length - pending.length} of ${all.length} have acknowledged` : undefined}
-      footer={a && pending.length > 0 ? <Btn variant="solid" icon={BellRing} onClick={() => onNudge(a, pending.filter((p) => !nudged.includes(p)))}>Nudge everyone pending</Btn> : undefined}
+      sub={a ? `${all.length - pending.length} of ${all.length} have read it` : undefined}
+      footer={a && pending.length > 0 ? <Btn variant="solid" icon={BellRing} onClick={() => onNudge(a, pending.filter((p) => !nudged.includes(p)))}>Remind everyone who hasn&apos;t read it</Btn> : undefined}
     >
       {a && (
         <>
           {pending.length > 0 && (
-            <AgentNote title="Suggested reminder" className="mb-5">
-              “{pending.map((p) => personById[p]?.first).join(", ")}, 30 seconds please: “{a.title}” needs your ack before today&apos;s stand-up. Padh ke ✅ kar dena.”
+            <AgentNote title="Reminder AI will send" className="mb-5">
+              “{pending.map((p) => personById[p]?.first).join(", ")}, 30 seconds please: read “{a.title}” and tap Got it before today&apos;s stand-up. Padh ke ✅ kar dena.”
             </AgentNote>
           )}
-          <SectionLabel>Not yet ({pending.length})</SectionLabel>
+          <SectionLabel>Not read yet ({pending.length})</SectionLabel>
           <ul className="space-y-2">
             {pending.map((id) => (
               <li key={id} className="flex items-center justify-between rounded-[10px] border border-d-line px-3 py-2">
                 <PersonChip id={id} sub={personById[id]?.online ? "Online now" : "Offline"} />
                 <Btn size="sm" variant={nudged.includes(id) ? "ghost" : "outline"} disabled={nudged.includes(id)} onClick={() => onNudge(a, [id])}>
-                  {nudged.includes(id) ? "Nudged" : "Nudge"}
+                  {nudged.includes(id) ? "Reminder sent" : "Send reminder"}
                 </Btn>
               </li>
             ))}
           </ul>
-          <SectionLabel className="mt-6">Acknowledged ({all.length - pending.length})</SectionLabel>
+          <SectionLabel className="mt-6">Read ({all.length - pending.length})</SectionLabel>
           <ul className="grid grid-cols-2 gap-2">
             {all
               .filter((id) => !pending.includes(id))
@@ -478,7 +480,7 @@ function Composer({ open, onOpenChange, onPost }: { open: boolean; onOpenChange:
   };
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="New announcement" sub="Posts land in the feed, notify the audience, and track acknowledgements." width={640}>
+    <Modal open={open} onOpenChange={onOpenChange} title="Write an announcement" sub="Everyone you pick gets notified, and you'll see who has read it." width={640}>
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -486,7 +488,7 @@ function Composer({ open, onOpenChange, onPost }: { open: boolean; onOpenChange:
           if (!title.trim() || !body.trim()) return;
           seq.current += 1;
           onPost({ id: `A-new${seq.current}`, title: title.trim(), body: body.trim(), by: me.id, at: "Just now", audience, pinned: pin, reactions: {}, acks: [] });
-          toast.success(`Posted to ${audience.toLowerCase()}`, { description: `${members(audience).length - 1} people will be asked to acknowledge` });
+          toast.success(`Posted to ${audience === "Everyone" ? "everyone" : `the ${audience.toLowerCase()} team`}`, { description: `${members(audience).length - 1} people will be asked to tap “Got it”` });
           reset();
           onOpenChange(false);
         }}
@@ -512,20 +514,20 @@ function Composer({ open, onOpenChange, onPost }: { open: boolean; onOpenChange:
               }, 750);
             }}
           >
-            {busy ? "Polishing…" : "AI polish"}
+            {busy ? "Improving…" : "Improve with AI"}
           </Btn>
-          <span className="text-[12px] text-d-mute">Rewrites for clarity: one headline, then exactly what each person must do.</span>
+          <span className="text-[12px] text-d-mute">AI makes it clearer: one headline, then exactly what each person must do.</span>
         </div>
 
         {draft && (
           <div className="rounded-[14px] border border-[color-mix(in_oklab,var(--d-gold)_35%,var(--d-line))] bg-[color-mix(in_oklab,var(--d-gold)_7%,var(--d-panel))] p-4">
             <div className="flex items-center justify-between">
-              <AIMark label="Polished draft" />
-              <span className="font-mono text-[11px] text-d-mute">
-                {body.length} → {draft.body.length} chars
+              <AIMark label="AI version" />
+              <span className="tnum text-[12px] text-d-mute">
+                {body.length} → {draft.body.length} characters
               </span>
             </div>
-            <p className="mt-2 font-serif text-[18px] font-medium">{draft.title}</p>
+            <p className="mt-2 text-[16px] font-semibold">{draft.title}</p>
             <p className="mt-1 whitespace-pre-line text-[13.5px] leading-relaxed">{draft.body}</p>
             <div className="mt-3 flex gap-2">
               <Btn
@@ -535,7 +537,7 @@ function Composer({ open, onOpenChange, onPost }: { open: boolean; onOpenChange:
                   setTitle(draft.title);
                   setBody(draft.body);
                   setDraft(null);
-                  toast("Polished version applied");
+                  toast("AI version added");
                 }}
               >
                 Use this
@@ -548,7 +550,7 @@ function Composer({ open, onOpenChange, onPost }: { open: boolean; onOpenChange:
         )}
 
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-          <Field label={`Audience · ${members(audience).length} people`}>
+          <Field label={`Who should read it · ${members(audience).length} people`}>
             <Segmented size="sm" value={audience} onChange={setAudience} options={AUDIENCES} />
           </Field>
           <label className="flex h-9 cursor-pointer items-center gap-2 text-[13px]">
@@ -566,7 +568,7 @@ function Composer({ open, onOpenChange, onPost }: { open: boolean; onOpenChange:
               ))}
           </span>
           <Btn type="submit" variant="solid" disabled={!title.trim() || !body.trim()}>
-            Post announcement
+            Post
           </Btn>
         </div>
       </form>

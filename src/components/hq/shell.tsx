@@ -6,25 +6,24 @@ import { usePathname, useRouter } from "next/navigation";
 import { cn } from "cn";
 import { toast } from "sonner";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { ArrowRight, Bell, Bot, Check, ChevronsUpDown, CornerDownLeft, Menu, Plus, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, Bell, Check, ChevronsUpDown, CornerDownLeft, Menu, Plus, Search, Sparkles, X } from "lucide-react";
 import { Logo } from "@/components/funnel/logo";
 import { CopilotPanel, RunAgentSheet } from "../desk/agent";
 import { DeskRootContext, Field, Modal, inputClass, useDeskRoot } from "../desk/ui";
-import { useNow, clockLabel } from "../desk/hooks";
 import type { AgentRun, AskPrompt } from "../desk/types";
 import { hqHref, hqModuleById, hqModules } from "./nav";
 import { HQProvider, useHQ } from "./store";
-import { PersonAvatar } from "./kit";
+import { PersonAvatar, priorityLabel } from "./kit";
 import { personById, team } from "./data";
 import type { Task } from "./types";
 
 const tokens = {
-  "--d-paper": "#f7f3ec",
-  "--d-panel": "#fffdf9",
-  "--d-sunk": "#f1ebe1",
-  "--d-ink": "#1d1714",
-  "--d-mute": "#7a6f64",
-  "--d-line": "#e8dfd2",
+  "--d-paper": "#f6f5f2",
+  "--d-panel": "#ffffff",
+  "--d-sunk": "#f1efeb",
+  "--d-ink": "#1a1613",
+  "--d-mute": "#6b655e",
+  "--d-line": "#e6e2db",
   "--d-accent": "#6e2b36",
   "--d-accent-ink": "#ffffff",
   "--d-soft": "#f3e6e6",
@@ -34,30 +33,30 @@ const tokens = {
   "--d-info": "#2f5d8a",
   "--d-brand": "#6e2b36",
   "--d-gold": "#b8862f",
-  "--d-radius": "14px",
+  "--d-radius": "12px",
 } as React.CSSProperties;
 
 const asks: AskPrompt[] = [
-  { q: "How did we do yesterday?", a: "Yesterday: ₹6.4 L collected across 11 payments.\n• Accelerator: 5 enrolments (₹3.75 L)\n• Launchpad: 7 (₹1.75 L)\n• Done-for-you milestone from Apollo Pharma: ₹82k\n\nCalls: 146 dialled, 61 connected (42%), 19 booked consultations. Close rate on qualified calls was 16.8%, up from 14.2% last month. Ad spend ₹43,800 for 1,152 workshop registrations (CPL ₹38).", sources: ["Revenue Center", "Sales Day Reports", "ROAS Calculator"] },
-  { q: "Which leads should I call first?", a: "Top 5 by AI score and timing:\n1. Harish Patel, Kaveri Weaves (94): attended both days, asked about done-for-you\n2. Sunil Agarwal, Om Engineering (91): ₹25-50 Cr, call back promised for 11 AM\n3. Rekha Shetty, Care Dental (88): wants the chair-map demo\n4. Vivek Jain, Balaji Distributors (86): partner joining at 4 PM\n5. Pooja Reddy, Shubh Jewellers (84): budget approved\n\nAll five are in your Calling CRM queue, in this order.", sources: ["Lead Qualifier", "Calling CRM"] },
-  { q: "Who is behind on target this month?", a: "Month to date (20 of 31 days, so 65% of the way):\n• Rohan: 71% of ₹22 L, ahead\n• Sneha: 68% of ₹16 L, on pace\n• Arjun: 49% of ₹12 L, behind by about ₹1.9 L\n• Kavya: 41% of ₹12 L, behind; 6 proposals pending\n• Imran: 3,410 leads qualified, 58% of booked-call target\n\nSuggestion: move 8 of Kavya's warm proposals to a joint call with Rohan this week.", sources: ["Revenue Center", "Accountability Board"] },
-  { q: "What's blocking client builds?", a: "One blocked, one at risk:\n• Spice Route Restaurants (blocked): Swiggy API keys still not shared by the client. Vikram has a fix ready; go-live slips past 16 days without the keys.\n• Precision Auto Parts (at risk): blueprint sign-off pending 9 days; 30% advance received.\n\nBalaji Distributors goes live Friday; Apollo Pharma goes live tomorrow.", sources: ["Client Builds"] },
-  { q: "Which ad campaign makes the most money?", a: "Over the last 14 days:\n• 'Can't take a holiday' Reels (owners 35-55): CPL ₹31, 6.1% become paid students, ROAS 7.8x\n• Webinar retargeting: CPL ₹52, ROAS 5.2x\n• Broad lookalike: CPL ₹74, ROAS 1.9x (pause candidate)\n\nMeera has already scaled the Reels set by 20%.", sources: ["ROAS Calculator", "Meta Ads"] },
-  { q: "Summarise Batch 14 so far", a: "Batch 14 (13–14 Oct): 1,248 registered, 812 showed up on day 1 (65%), 604 stayed to the Q&A on day 2.\n• 143 booked consultation calls\n• 38 enrolled in a paid program so far (₹21.4 L)\n• 38 attendees still need their blueprint pack (Access Readiness)\n• NPS 71 from 418 responses", sources: ["Student Search", "Access Readiness", "Revenue Center"] },
+  { q: "How did we do yesterday?", a: "Yesterday we collected ₹6.4 L from 11 payments.\n• Accelerator: 5 people joined (₹3.75 L)\n• Launchpad: 7 joined (₹1.75 L)\n• Apollo Pharma paid a project milestone: ₹82k\n\nCalls: 146 made, 61 picked up (42%), 19 booked a consultation. Of the good-fit leads we spoke to, 16.8% bought, up from 14.2% last month. We spent ₹43,800 on ads and got 1,152 workshop sign-ups (₹38 per sign-up).", sources: ["Revenue", "Sales Reports", "Ad Returns"] },
+  { q: "Who should I call first?", a: "Your best 5 calls right now, by AI rating and timing:\n1. Harish Patel, Kaveri Weaves (94): came both days, asked about done-for-you\n2. Sunil Agarwal, Om Engineering (91): ₹25–50 Cr business, you promised a call at 11 AM\n3. Rekha Shetty, Care Dental (88): wants to see the chair-booking demo\n4. Vivek Jain, Balaji Distributors (86): partner joins the 4 PM call\n5. Pooja Reddy, Shubh Jewellers (84): budget approved\n\nThey're already at the top of your Call List, in this order.", sources: ["New Leads", "Call List"] },
+  { q: "Who is behind on target this month?", a: "We're 20 days into a 31-day month (65% of the way):\n• Rohan: 71% of ₹22 L, ahead\n• Sneha: 68% of ₹16 L, on track\n• Arjun: 49% of ₹12 L, about ₹1.9 L behind\n• Kavya: 41% of ₹12 L, behind, with 6 proposals waiting\n• Imran: 3,410 leads rated, 58% of his booked-call goal\n\nIdea: move 8 of Kavya's warm proposals to joint calls with Rohan this week.", sources: ["Revenue", "Team Goals"] },
+  { q: "Which client projects are stuck?", a: "One is stuck and one needs attention:\n• Spice Route Restaurants (stuck): the client still hasn't shared their Swiggy access keys. Vikram's fix is ready; launch slips 16+ days without them.\n• Precision Auto Parts (needs attention): the plan has been waiting 9 days for the client's approval. 30% advance received.\n\nBalaji Distributors launches Friday; Apollo Pharma launches tomorrow.", sources: ["Client Projects"] },
+  { q: "Which ad is making us the most money?", a: "Last 14 days:\n• “Can't take a holiday” Reels (owners 35–55): ₹31 per lead, 6.1% become paying students, earns ₹7.8 for every ₹1 spent\n• Webinar reminder ads: ₹52 per lead, earns ₹5.2 per ₹1\n• Broad audience ads: ₹74 per lead, earns ₹1.9 per ₹1 (worth pausing)\n\nMeera has already raised the Reels budget by 20%.", sources: ["Ad Returns", "Meta Ads"] },
+  { q: "How is Batch 14 going?", a: "Batch 14 (13–14 Oct): 1,248 signed up and 812 attended day 1 (65%). 604 stayed for the day 2 Q&A.\n• 143 booked a consultation call\n• 38 have joined a paid program so far (₹21.4 L)\n• 38 attendees are still waiting for their blueprint pack (Student Setup)\n• Satisfaction score 71, from 418 replies", sources: ["Students", "Student Setup", "Revenue"] },
 ];
 
 const run: AgentRun = {
-  label: "Runs every morning at 8 AM; you can run it now",
-  title: "Morning operator",
+  label: "Runs by itself every morning at 8 AM. You can also run it now.",
+  title: "Morning check-in",
   steps: [
-    { text: "Read yesterday's payments, calls and reports", result: "₹6.4 L collected, 146 calls, 11 reports filed" },
-    { text: "Score overnight leads from Meta, website and WhatsApp", result: "34 new leads, 9 scored hot" },
-    { text: "Build each advisor's call queue for today", result: "5 queues, 212 calls, best leads first" },
-    { text: "Check client builds and student access", result: "1 build blocked, 38 blueprint packs pending" },
-    { text: "Draft the morning brief and nudges", result: "Brief posted to My Today, 3 nudges ready" },
+    { text: "Read yesterday's payments, calls and reports", result: "₹6.4 L collected, 146 calls, 11 reports sent" },
+    { text: "Rate new leads from ads, website and WhatsApp", result: "34 new leads, 9 look ready to buy" },
+    { text: "Make each salesperson's call list for today", result: "5 lists, 212 calls, best leads first" },
+    { text: "Check client projects and student setup", result: "1 project stuck, 38 students still need their files" },
+    { text: "Write the morning summary and reminders", result: "Summary posted to Home, 3 reminders ready" },
   ],
-  outcome: "Today's call queues are ready, 9 hot leads are at the top, and the Spice Route build needs a nudge to the client for Swiggy keys. Three overdue tasks are flagged to their owners.",
-  actions: ["Post brief to Announcements", "Send nudges to owners", "Email Spice Route for API keys"],
+  outcome: "Today's call lists are ready with the 9 best leads on top. Spice Route's project needs a reminder to the client for their Swiggy keys. Three late tasks have been flagged to their owners.",
+  actions: ["Post summary to Announcements", "Send reminders to owners", "Email Spice Route for their keys"],
 };
 
 /* ---------------- Shell ---------------- */
@@ -79,7 +78,7 @@ export function HQShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div ref={setRoot} className="desk hq relative min-h-screen" data-variant="hq" data-heading="serif" style={tokens}>
+    <div ref={setRoot} className="desk hq relative min-h-screen" data-variant="hq" data-heading="sans" style={tokens}>
       <DeskRootContext.Provider value={root}>
         <HQProvider openAsk={openAsk} runAgent={runAgent}>
           <Frame>{children}</Frame>
@@ -148,27 +147,27 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen lg:pl-[264px]">
       {navOpen && <button type="button" aria-label="Close menu" onClick={() => setNavOpen(false)} className="fixed inset-0 z-40 bg-black/30 lg:hidden" />}
-      <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-d-line bg-[#fbf8f2] transition-transform lg:translate-x-0", navOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full")}>
+      <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-d-line bg-[#fbfaf8] transition-transform lg:translate-x-0", navOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full")}>
         <div className="flex items-center gap-3 px-5 pb-4 pt-5">
           <Logo className="size-9" />
           <div className="min-w-0 leading-none">
             <p className="font-display text-[17px] font-bold tracking-tight">
               BuildBiz<span className="text-d-accent">AI</span>
             </p>
-            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-d-mute">Command center</p>
+            <p className="mt-1 text-[11.5px] font-medium text-d-mute">Command center</p>
           </div>
         </div>
         <div className="px-3 pb-3">
           <button type="button" onClick={() => setPalette(true)} className="flex h-9 w-full items-center gap-2 whitespace-nowrap rounded-[10px] border border-d-line bg-d-panel px-3 text-[13px] text-d-mute hover:border-[color-mix(in_oklab,var(--d-accent)_30%,var(--d-line))]">
             <Search className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">Search anything</span>
+            <span className="truncate">Search or jump to…</span>
             <kbd className="ml-auto rounded border border-d-line px-1 font-mono text-[10px]">⌘K</kbd>
           </button>
         </div>
         <nav className="desk-scroll flex-1 overflow-y-auto px-3 pb-4">
           {groups.map((g) => (
             <div key={g} className="mb-4">
-              <p className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-d-mute/80">{g}</p>
+              <p className="px-2.5 pb-1 text-[12px] font-medium text-d-mute">{g}</p>
               {hqModules
                 .filter((m) => m.group === g)
                 .map((m) => {
@@ -180,13 +179,13 @@ function Frame({ children }: { children: React.ReactNode }) {
                       key={m.id}
                       href={hqHref(m.id)}
                       onClick={() => setNavOpen(false)}
-                      className={cn("group relative flex items-center gap-2.5 rounded-[9px] px-2.5 py-[7px] text-[13.5px] transition-colors", on ? "bg-d-panel font-semibold text-d-ink shadow-[0_1px_0_var(--d-line),0_6px_16px_-12px_rgba(60,30,20,0.4)]" : "text-d-ink/75 hover:bg-d-sunk hover:text-d-ink")}
+                      className={cn("group relative flex items-center gap-2.5 rounded-[8px] px-2.5 py-[7px] text-[13.5px] transition-colors", on ? "bg-d-panel font-semibold text-d-ink shadow-[0_0_0_1px_var(--d-line),0_2px_6px_-3px_rgba(20,15,10,0.12)]" : "text-d-ink/75 hover:bg-d-sunk hover:text-d-ink")}
                     >
                       {on && <span className="absolute -left-3 bottom-1.5 top-1.5 w-[3px] rounded-r-full bg-d-accent" />}
                       <Icon className={cn("h-[16px] w-[16px] shrink-0", on ? "text-d-accent" : "text-d-mute group-hover:text-d-ink")} strokeWidth={1.8} />
                       <span className="min-w-0 flex-1 truncate">{m.label}</span>
                       {badge ? (
-                        <span className={cn("min-w-[20px] rounded-full px-1.5 text-center font-mono text-[10.5px] font-semibold leading-[18px]", m.id === "notifications" || m.id === "followups" ? "bg-d-late text-white" : "bg-d-sunk text-d-mute")}>{badge}</span>
+                        <span className={cn("tnum min-w-[20px] rounded-full px-1.5 text-center text-[11px] font-semibold leading-[18px]", m.id === "notifications" || m.id === "followups" ? "bg-d-late text-white" : "bg-d-sunk text-d-mute")}>{badge}</span>
                       ) : null}
                     </Link>
                   );
@@ -203,19 +202,15 @@ function Frame({ children }: { children: React.ReactNode }) {
             <Menu className="h-5 w-5" />
           </button>
           <p className="min-w-0 truncate text-[13.5px]">
-            <span className="text-d-mute">{active?.group ?? "Workspace"} / </span>
-            <span className="font-semibold">{active?.label ?? "My Today"}</span>
+            <span className="text-d-mute">{active?.group ?? "Home"}</span>
+            <span className="px-1.5 text-d-mute/60">/</span>
+            <span className="font-semibold">{active?.label ?? "Home"}</span>
           </p>
-          <div className="ml-auto flex items-center gap-1.5">
-            <OnlineStack />
-            <Clock />
+          <div className="ml-auto flex items-center gap-2">
             <QuickAdd onNewTask={() => setNewTask(true)} />
             <BellMenu />
-            <button type="button" onClick={() => hq.runAgent()} className="hidden h-9 items-center gap-1.5 rounded-full border border-d-line bg-d-panel px-3 text-[12.5px] font-medium hover:bg-d-sunk sm:inline-flex">
-              <Bot className="h-4 w-4" /> Run agent
-            </button>
-            <button type="button" onClick={() => hq.openAsk()} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1d1714] px-3.5 text-[12.5px] font-semibold text-[#f5e6c8] hover:bg-black">
-              <Sparkles className="h-4 w-4 text-[#e4c27a]" /> Ask HQ
+            <button type="button" onClick={() => hq.openAsk()} title="Ask a question about anything in HQ (press /)" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1a1613] px-3.5 text-[13px] font-semibold text-white hover:bg-black">
+              <Sparkles className="h-4 w-4 text-[#e4c27a]" /> Ask AI
             </button>
           </div>
         </div>
@@ -231,46 +226,24 @@ function Frame({ children }: { children: React.ReactNode }) {
 
 /* ---------------- Top-bar pieces ---------------- */
 
-function Clock() {
-  const now = useNow(30000);
-  return <span className="tnum hidden px-2 font-mono text-[12px] text-d-mute md:inline">{now ? clockLabel(now) : "--:--"}</span>;
-}
-
-function OnlineStack() {
-  const online = team.filter((p) => p.online);
-  return (
-    <div className="mr-1 hidden items-center xl:flex" title={`${online.length} teammates online`}>
-      <div className="flex -space-x-2">
-        {online.slice(0, 5).map((p) => (
-          <span key={p.id} className="relative">
-            <PersonAvatar id={p.id} size={26} ring />
-          </span>
-        ))}
-      </div>
-      <span className="ml-2 inline-flex items-center gap-1 text-[12px] text-d-mute">
-        <span className="desk-ping h-1.5 w-1.5 rounded-full bg-d-ok" />
-        {online.length} online
-      </span>
-    </div>
-  );
-}
-
 function QuickAdd({ onNewTask }: { onNewTask: () => void }) {
   const [open, setOpen] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
   const close = React.useCallback(() => setOpen(false), []);
   useOutside(ref, close, open);
   const router = useRouter();
+  const hq = useHQ();
   const items = [
     { label: "New task", hint: "N", run: onNewTask },
-    { label: "Log a call", hint: "Calling CRM", run: () => router.push("/hq/crm") },
-    { label: "Post announcement", hint: "Announcements", run: () => router.push("/hq/announcements") },
-    { label: "File today's report", hint: "Daily Reporting", run: () => router.push("/hq/daily") },
+    { label: "Log a call", hint: "Call List", run: () => router.push("/hq/crm") },
+    { label: "Post an announcement", hint: "Announcements", run: () => router.push("/hq/announcements") },
+    { label: "Send today's report", hint: "Daily Report", run: () => router.push("/hq/daily") },
+    { label: "Run morning check-in", hint: "AI", run: () => hq.runAgent() },
   ];
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="Create" className="flex h-9 w-9 items-center justify-center rounded-full border border-d-line bg-d-panel hover:bg-d-sunk">
-        <Plus className="h-4 w-4" />
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="Create new" aria-expanded={open} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-d-line bg-d-panel px-3 text-[13px] font-medium hover:bg-d-sunk">
+        <Plus className="h-4 w-4" /> <span className="hidden sm:inline">New</span>
       </button>
       {open && (
         <div className="desk-rise absolute right-0 top-full z-50 mt-2 w-[230px] overflow-hidden rounded-[14px] border border-d-line bg-d-panel p-1.5 shadow-[0_24px_60px_-20px_rgba(40,20,10,0.35)]">
@@ -310,7 +283,7 @@ function BellMenu() {
       {open && (
         <div className="desk-rise absolute right-0 top-full z-50 mt-2 w-[380px] max-w-[calc(100vw-24px)] overflow-hidden rounded-[16px] border border-d-line bg-d-panel shadow-[0_24px_60px_-20px_rgba(40,20,10,0.35)]">
           <div className="flex items-center justify-between border-b border-d-line px-4 py-3">
-            <p className="font-serif text-[16px] font-medium">Notifications</p>
+            <p className="text-[15px] font-semibold">Inbox</p>
             <button type="button" onClick={() => hq.markRead()} className="text-[12px] font-medium text-d-accent hover:underline">
               Mark all read
             </button>
@@ -330,14 +303,14 @@ function BellMenu() {
                   <span className="min-w-0">
                     <span className="block text-[13px] font-medium leading-snug">{n.title}</span>
                     <span className="block text-[12px] leading-snug text-d-mute">{n.body}</span>
-                    <span className="mt-0.5 block font-mono text-[10.5px] text-d-mute">{n.at}</span>
+                    <span className="mt-0.5 block text-[11px] text-d-mute">{n.at}</span>
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
           <Link href="/hq/notifications" onClick={() => setOpen(false)} className="flex items-center justify-center gap-1 border-t border-d-line py-2.5 text-[12.5px] font-medium text-d-accent hover:bg-d-sunk">
-            Open inbox <ArrowRight className="h-3.5 w-3.5" />
+            See everything <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       )}
@@ -356,7 +329,7 @@ function ProfileSwitcher() {
     <div ref={ref} className="relative border-t border-d-line p-3">
       {open && (
         <div className="desk-rise absolute bottom-full left-3 right-3 z-50 mb-2 overflow-hidden rounded-[14px] border border-d-line bg-d-panel p-1.5 shadow-[0_24px_60px_-20px_rgba(40,20,10,0.35)]">
-          <p className="px-2.5 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-d-mute">View HQ as</p>
+          <p className="px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-d-mute">See HQ as</p>
           {options.map((id) => {
             const p = personById[id];
             return (
@@ -407,18 +380,18 @@ function Palette({ open, onOpenChange, onNavigate, onNewTask }: { open: boolean;
   const [cursor, setCursor] = React.useState(0);
   const needle = q.trim().toLowerCase();
   const items: PaletteItem[] = [
-    { id: "act-ask", group: "Actions", label: "Ask HQ", sub: "Copilot over every module", run: () => hq.openAsk(q || undefined) },
-    { id: "act-task", group: "Actions", label: "New task", sub: "Assign to anyone", run: onNewTask },
-    { id: "act-run", group: "Actions", label: "Run morning operator", sub: "Agent", run: () => hq.runAgent() },
-    ...hqModules.map((m) => ({ id: `m-${m.id}`, group: "Tools", label: m.label, sub: m.blurb, run: () => onNavigate(hqHref(m.id)) })),
+    { id: "act-ask", group: "Do something", label: q ? `Ask AI: “${q}”` : "Ask AI a question", sub: "It can read every page in HQ", run: () => hq.openAsk(q || undefined) },
+    { id: "act-task", group: "Do something", label: "New task", sub: "Give work to anyone on the team", run: onNewTask },
+    { id: "act-run", group: "Do something", label: "Run morning check-in", sub: "AI reviews yesterday and plans today", run: () => hq.runAgent() },
+    ...hqModules.map((m) => ({ id: `m-${m.id}`, group: "Go to", label: m.label, sub: m.blurb, run: () => onNavigate(hqHref(m.id)) })),
     ...(needle.length >= 2
       ? hq.leads
           .filter((l) => `${l.name} ${l.company} ${l.city} ${l.phone}`.toLowerCase().includes(needle))
           .slice(0, 6)
-          .map((l) => ({ id: `l-${l.id}`, group: "Leads", label: `${l.name} · ${l.company}`, sub: `${l.stage} · score ${l.score} · ${l.city}`, run: () => onNavigate(`/hq/crm?lead=${l.id}`) }))
+          .map((l) => ({ id: `l-${l.id}`, group: "Leads", label: `${l.name} · ${l.company}`, sub: `${l.stage} · AI rating ${l.score}/100 · ${l.city}`, run: () => onNavigate(`/hq/crm?lead=${l.id}`) }))
       : []),
   ];
-  const shown = needle ? items.filter((i) => i.group === "Leads" || `${i.label} ${i.sub ?? ""}`.toLowerCase().includes(needle)) : items;
+  const shown = needle ? items.filter((i) => i.id === "act-ask" || i.group === "Leads" || `${i.label} ${i.sub ?? ""}`.toLowerCase().includes(needle)) : items;
   const safe = Math.min(cursor, Math.max(0, shown.length - 1));
   function pick(item?: PaletteItem) {
     if (!item) return;
@@ -442,7 +415,7 @@ function Palette({ open, onOpenChange, onNavigate, onNewTask }: { open: boolean;
         <DialogPrimitive.Overlay className="bb-overlay fixed inset-0 z-[80] bg-[#1d1714]/35 backdrop-blur-[3px]" />
         <DialogPrimitive.Content className="desk-rise fixed left-1/2 top-[11vh] z-[81] w-[calc(100vw-32px)] max-w-[620px] -translate-x-1/2 overflow-hidden rounded-[18px] border border-d-line bg-d-panel text-d-ink shadow-[0_40px_120px_-30px_rgba(40,20,10,0.5)] outline-none">
           <DialogPrimitive.Title className="sr-only">Search HQ</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="sr-only">Jump to a tool, find a lead or run an action</DialogPrimitive.Description>
+          <DialogPrimitive.Description className="sr-only">Go to a page, find a lead, or ask AI</DialogPrimitive.Description>
           <div className="flex items-center gap-3 border-b border-d-line px-4">
             <Search className="h-4 w-4 text-d-mute" />
             <input
@@ -464,7 +437,7 @@ function Palette({ open, onOpenChange, onNavigate, onNewTask }: { open: boolean;
                   pick(shown[safe]);
                 }
               }}
-              placeholder="Search a lead, a tool, or ask anything…"
+              placeholder="Find a lead, open a page, or type a question…"
               className="h-14 flex-1 bg-transparent text-[15px] outline-none placeholder:text-d-mute"
             />
             <DialogPrimitive.Close className="rounded p-1 text-d-mute hover:text-d-ink" aria-label="Close">
@@ -477,7 +450,7 @@ function Palette({ open, onOpenChange, onNavigate, onNewTask }: { open: boolean;
               last = item.group;
               return (
                 <React.Fragment key={item.id}>
-                  {header && <p className="px-3 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-d-mute">{header}</p>}
+                  {header && <p className="px-3 pb-1 pt-3 text-[12px] font-medium text-d-mute">{header}</p>}
                   <button type="button" onMouseMove={() => setCursor(i)} onClick={() => pick(item)} className={cn("flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left", i === safe && "bg-d-sunk")}>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13.5px] font-medium">{item.label}</span>
@@ -488,7 +461,7 @@ function Palette({ open, onOpenChange, onNavigate, onNewTask }: { open: boolean;
                 </React.Fragment>
               );
             })}
-            {shown.length === 0 && <p className="px-3 py-8 text-center text-[13px] text-d-mute">No match. Press Enter on “Ask HQ” to ask the copilot.</p>}
+            {shown.length === 0 && <p className="px-3 py-8 text-center text-[13px] text-d-mute">Nothing found.</p>}
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
@@ -506,7 +479,7 @@ function NewTaskModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const [area, setArea] = React.useState<Task["area"]>("Sales");
   const [dueIn, setDueIn] = React.useState(1);
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="New task" sub="It lands in Task Manager and on the owner's My Today.">
+    <Modal open={open} onOpenChange={onOpenChange} title="New task" sub="It shows up in Tasks and on the person's Home page.">
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -520,10 +493,10 @@ function NewTaskModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
         }}
       >
         <Field label="Task">
-          <input autoFocus className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Call back the 9 hot leads from Batch 14" />
+          <input autoFocus className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Call back the 9 best leads from Batch 14" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Owner">
+          <Field label="Who">
             <select className={inputClass} value={owner} onChange={(e) => setOwner(e.target.value)}>
               {team.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -539,14 +512,16 @@ function NewTaskModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
               ))}
             </select>
           </Field>
-          <Field label="Priority">
+          <Field label="How urgent">
             <select className={inputClass} value={priority} onChange={(e) => setPriority(e.target.value as Task["priority"])}>
-              {["P0", "P1", "P2", "P3"].map((p) => (
-                <option key={p}>{p}</option>
+              {(["P0", "P1", "P2", "P3"] as const).map((p) => (
+                <option key={p} value={p}>
+                  {priorityLabel[p]}
+                </option>
               ))}
             </select>
           </Field>
-          <Field label="Due">
+          <Field label="When">
             <select className={inputClass} value={dueIn} onChange={(e) => setDueIn(Number(e.target.value))}>
               <option value={0}>Today</option>
               <option value={1}>Tomorrow</option>

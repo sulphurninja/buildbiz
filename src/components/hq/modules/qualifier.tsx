@@ -6,21 +6,22 @@ import { ArrowDown, ArrowUp, Ban, Building2, Check, CheckCheck, MapPin, MessageC
 import { AgentNote, AIMark, Btn, HBars, inputClass, Metric, Modal, PageHeader, PersonAvatar, Pill, rupees, SearchBox, SectionLabel, Segmented } from "../kit";
 import { useHQ } from "../store";
 import { personById, programById, salesTeam } from "../data";
+import { hqModuleById } from "../nav";
 import type { Lead, LeadSource, ProgramId } from "../types";
 import type { Tone } from "../../desk/types";
 
 /* ============================================================
-   Lead Qualifier: AI triage of every inbound lead.
+   New Leads: AI rates every new lead and hands it to the right person.
    ============================================================ */
 
 type FactorId = "revenue" | "team" | "pain" | "workshop" | "source";
 type Weights = Record<FactorId, number>;
 const FACTORS: { id: FactorId; label: string; hint: string }[] = [
-  { id: "revenue", label: "Revenue band", hint: "₹1 Cr floor; ₹10 Cr+ fits the bigger builds" },
-  { id: "team", label: "Team size", hint: "More staff, more process pain" },
-  { id: "pain", label: "Pain clarity", hint: "How specific the stated problem is" },
-  { id: "workshop", label: "Workshop attendance", hint: "Batch 14, Day 1 and Day 2" },
-  { id: "source", label: "Source quality", hint: "Historic close rate of the channel" },
+  { id: "revenue", label: "Turnover", hint: "₹1 Cr minimum; ₹10 Cr+ suits our bigger projects" },
+  { id: "team", label: "Team size", hint: "More staff usually means more process problems" },
+  { id: "pain", label: "Clear problem", hint: "How specific their problem is" },
+  { id: "workshop", label: "Came to the workshop", hint: "Batch 14, day 1 and day 2" },
+  { id: "source", label: "Where they came from", hint: "How often leads from this channel end up buying" },
 ];
 const DEFAULT_W: Weights = { revenue: 30, team: 15, pain: 20, workshop: 20, source: 15 };
 
@@ -89,7 +90,7 @@ function pickAdvisor(l: Lead, prog: ProgramId, load: Record<string, number>) {
       }
       if (!high && (p.id === "arjun" || p.id === "kavya")) {
         s += 24;
-        why.push(`runs the ${programById[prog].short} desk`);
+        why.push(`handles ${programById[prog].short}`);
       }
       if (SPECIALTY[p.id]?.includes(l.industry)) {
         s += 14;
@@ -97,7 +98,7 @@ function pickAdvisor(l: Lead, prog: ProgramId, load: Record<string, number>) {
       }
       if (!p.online) {
         s -= 22;
-        why.push("offline today");
+        why.push("away today");
       }
       if (p.id === "imran") s -= 10;
       s -= (load[p.id] ?? 0) * 1.6;
@@ -109,13 +110,13 @@ function pickAdvisor(l: Lead, prog: ProgramId, load: Record<string, number>) {
 
 function reasons(l: Lead, f: Record<FactorId, number>) {
   const out: { t: string; good: boolean }[] = [];
-  out.push(f.revenue >= 68 ? { t: `${l.revenue} turnover is squarely in our buyer band.`, good: true } : { t: `${l.revenue} is at the lower edge; Launchpad or Accelerator fits.`, good: false });
-  if (f.workshop >= 100) out.push({ t: "Stayed for both days of Batch 14, so intent is high.", good: true });
-  else if (f.workshop >= 70) out.push({ t: "Joined Day 1 but dropped before the Day 2 blueprint.", good: false });
+  out.push(f.revenue >= 68 ? { t: `${l.revenue} turnover is the right size for us.`, good: true } : { t: `${l.revenue} is on the small side; Launchpad or Accelerator fits.`, good: false });
+  if (f.workshop >= 100) out.push({ t: "Stayed both days of the Batch 14 workshop, so they're serious.", good: true });
+  else if (f.workshop >= 70) out.push({ t: "Joined day 1 but left before day 2.", good: false });
   else if (f.workshop >= 35) out.push({ t: "Paid ₹51 for Batch 14 but never joined the Zoom.", good: false });
-  else out.push({ t: `Came in cold from ${l.source.toLowerCase()}, no workshop yet.`, good: false });
-  out.push(f.pain >= 80 ? { t: `Pain is specific: "${l.pain}".`, good: true } : { t: `Pain is vague ("${l.pain}"); probe on the call.`, good: false });
-  if (l.teamSize >= 60) out.push({ t: `${l.teamSize} staff: enough people for process pain to be expensive.`, good: true });
+  else out.push({ t: `Came from ${l.source.toLowerCase()} and hasn't done a workshop yet.`, good: false });
+  out.push(f.pain >= 80 ? { t: `Their problem is clear: "${l.pain}".`, good: true } : { t: `Their problem is vague ("${l.pain}"); ask more on the call.`, good: false });
+  if (l.teamSize >= 60) out.push({ t: `${l.teamSize} staff: big enough that slow processes cost real money.`, good: true });
   return out.slice(0, 3);
 }
 
@@ -134,6 +135,7 @@ function draftQuestion(l: Lead, weakest: FactorId, me: string) {
 }
 
 type Processed = { id: string; action: "Qualified" | "Disqualified" | "Asked"; detail: string; prevOwner: string; prevTags: string[] };
+const ACTION_LABEL: Record<Processed["action"], string> = { Qualified: "Good fit", Disqualified: "Not a fit", Asked: "Question sent" };
 
 /* ============================================================ */
 
@@ -145,6 +147,7 @@ export default function LeadQualifier() {
   const [srcF, setSrcF] = React.useState<string | null>(null);
   const [q, setQ] = React.useState("");
   const [view, setView] = React.useState<"inbox" | "processed">("inbox");
+  const [sourceView, setSourceView] = React.useState<"share" | "quality">("share");
   const [override, setOverride] = React.useState<Record<string, string>>({});
   const [processed, setProcessed] = React.useState<Processed[]>([]);
   const [asked, setAsked] = React.useState<Record<string, boolean>>({});
@@ -213,14 +216,14 @@ export default function LeadQualifier() {
     hq.addTask({ title: `First call: ${r.l.name}, ${r.l.company} (${prog.short})`, owner, status: "Todo", priority: r.score >= 85 ? "P0" : r.score >= 70 ? "P1" : "P2", due: "Today, 2h", dueIn: 0, area: "Sales", linked: r.l.id, aiDrafted: true, subtasks: [{ title: "Call within 2 hours of assignment", done: false }, { title: `Pitch ${prog.short}`, done: false }] });
     setProcessed((p) => [{ id: r.l.id, action: "Qualified", detail: `${prog.short} · ${personById[owner]?.first}`, prevOwner: r.l.owner, prevTags: r.l.tags }, ...p]);
     if (!silent) {
-      hq.log(`qualified ${r.l.name} (${r.l.company}) at ${r.score} and assigned ${personById[owner]?.first}`, "ok");
-      hq.notify({ kind: "lead", title: `${r.l.name} assigned to ${personById[owner]?.first}`, body: `Score ${r.score} · ${prog.short} · call task due in 2h`, href: `/hq/crm?lead=${r.l.id}` });
+      hq.log(`marked ${r.l.name} (${r.l.company}) as a good fit (AI rating ${r.score}) and assigned ${personById[owner]?.first}`, "ok");
+      hq.notify({ kind: "lead", title: `${r.l.name} assigned to ${personById[owner]?.first}`, body: `AI rating ${r.score}/100 · ${prog.short} · first call due in 2 hours`, href: `/hq/crm?lead=${r.l.id}` });
     }
   }
   function runBulk() {
     hot.forEach((r) => qualify(r, true));
-    hq.log(`auto-qualified ${hot.length} leads above 80 and routed them to advisors`, "accent");
-    hq.notify({ kind: "agent", title: `Auto-qualified ${hot.length} leads`, body: hot.map((r) => `${first(r.l.name)} → ${personById[override[r.l.id] ?? r.adv[0].id]?.first}`).join(", "), href: "/hq/followups" });
+    hq.log(`assigned ${hot.length} great leads (AI rating 80+) to salespeople`, "accent");
+    hq.notify({ kind: "agent", title: `Assigned ${hot.length} great leads`, body: hot.map((r) => `${first(r.l.name)} → ${personById[override[r.l.id] ?? r.adv[0].id]?.first}`).join(", "), href: "/hq/followups" });
     setBulk(false);
   }
   function confirmDq() {
@@ -229,7 +232,7 @@ export default function LeadQualifier() {
     if (!l) return;
     hq.updateLead(l.id, (x) => ({ stage: "Lost", followUpIn: 0, tags: [...x.tags.filter((t) => !t.startsWith("DQ:")), `DQ: ${dq.reason}`] }));
     setProcessed((p) => [{ id: l.id, action: "Disqualified", detail: dq.reason, prevOwner: l.owner, prevTags: l.tags }, ...p]);
-    hq.log(`disqualified ${l.name} (${l.company}): ${dq.reason.toLowerCase()}`, "late");
+    hq.log(`marked ${l.name} (${l.company}) as not a fit: ${dq.reason.toLowerCase()}`, "late");
     setDq(null);
   }
   function openAskFor(r: (typeof rows)[number]) {
@@ -242,9 +245,9 @@ export default function LeadQualifier() {
     if (!l) return;
     hq.updateLead(l.id, (x) => ({ tags: x.tags.includes("Asked on WhatsApp") ? x.tags : [...x.tags, "Asked on WhatsApp"] }));
     setAsked((a) => ({ ...a, [l.id]: true }));
-    setProcessed((p) => [{ id: l.id, action: "Asked", detail: "WhatsApp question sent", prevOwner: l.owner, prevTags: l.tags }, ...p]);
-    hq.log(`asked ${l.name} a qualifying question on WhatsApp`, "info");
-    hq.notify({ kind: "lead", title: `Question sent to ${l.name}`, body: "The qualifier will re-score when they reply" });
+    setProcessed((p) => [{ id: l.id, action: "Asked", detail: "Question sent on WhatsApp", prevOwner: l.owner, prevTags: l.tags }, ...p]);
+    hq.log(`asked ${l.name} a question on WhatsApp`, "info");
+    hq.notify({ kind: "lead", title: `Question sent to ${l.name}`, body: "AI will re-rate them when they reply" });
     setAsk(null);
     const name = l.name;
     const company = l.company;
@@ -255,61 +258,61 @@ export default function LeadQualifier() {
   function undo(p: Processed) {
     hq.updateLead(p.id, { stage: "New", owner: p.prevOwner, tags: p.prevTags });
     setProcessed((list) => list.filter((x) => x !== p));
-    hq.log(`undid ${p.action.toLowerCase()} on ${leads.find((l) => l.id === p.id)?.name}`, "warn");
+    hq.log(`undid "${ACTION_LABEL[p.action].toLowerCase()}" on ${leads.find((l) => l.id === p.id)?.name}`, "warn");
   }
 
   const weightSum = FACTORS.reduce((a, x) => a + w[x.id], 0) || 1;
   const changed = FACTORS.some((x) => w[x.id] !== DEFAULT_W[x.id]);
   const pipeline = rows.reduce((a, r) => a + programById[r.prog].price, 0);
   const avg = rows.length ? Math.round(rows.reduce((a, r) => a + r.score, 0) / rows.length) : 0;
+  const avgDelta = avg - (rows.length ? Math.round(rows.reduce((a, r) => a + scoreWith(r.l, DEFAULT_W), 0) / rows.length) : 0);
 
   return (
     <div>
       <PageHeader
-        kicker="Revenue"
-        title="Lead Qualifier"
-        sub="Every inbound lead scored on five signals, matched to a program and routed to the advisor with the best fit and the most room. Tune the rules and the queue re-ranks live."
+        icon={hqModuleById.qualifier.icon}
+        title="New Leads"
+        sub="AI rates every new lead out of 100 and suggests who should call them."
         actions={
           <>
             <Btn icon={Sparkles} onClick={() => hq.openAsk("Which lead source brought the best-quality leads this month?")}>
-              Ask copilot
+              Ask AI
             </Btn>
             <Btn variant="solid" icon={CheckCheck} disabled={hot.length === 0} onClick={() => setBulk(true)}>
-              Auto-qualify 80+ ({hot.length})
+              Assign all great leads ({hot.length})
             </Btn>
           </>
         }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Metric label="Awaiting triage" value={fresh.length} hint="since 6 PM yesterday" />
-        <Metric label="Hot (80+)" value={hot.length} hint="ready to assign now" onClick={() => setSort("score")} />
-        <Metric label="Avg score" value={avg} delta={changed ? `${avg - (rows.length ? Math.round(rows.reduce((a, r) => a + scoreWith(r.l, DEFAULT_W), 0) / rows.length) : 0) >= 0 ? "+" : ""}${avg - (rows.length ? Math.round(rows.reduce((a, r) => a + scoreWith(r.l, DEFAULT_W), 0) / rows.length) : 0)} vs default` : undefined} hint="with current rules" />
-        <Metric label="Pipeline if qualified" value={rupees(pipeline)} hint="at recommended programs" />
-        <Metric label="Triaged this session" value={processed.length} hint={`${processed.filter((p) => p.action === "Qualified").length} qualified · ${processed.filter((p) => p.action === "Disqualified").length} DQ`} onClick={() => setView("processed")} />
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Metric label="Waiting for review" value={fresh.length} hint="Since 6 PM yesterday" onClick={() => setView("inbox")} />
+        <Metric label="Great leads" value={hot.length} hint="AI rating 80 or more" onClick={() => setSort("score")} />
+        <Metric label="Average AI rating" value={avg} delta={changed ? `${avgDelta >= 0 ? "+" : ""}${avgDelta}` : undefined} hint={changed ? "vs the default rules" : "Out of 100"} />
+        <Metric label="Possible sales" value={rupees(pipeline)} hint="If each buys the suggested program" />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         {/* ---------------- cards ---------------- */}
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Segmented size="sm" value={view} onChange={setView} options={[{ value: "inbox", label: "Inbox", count: rows.length }, { value: "processed", label: "Triaged", count: processed.length }]} />
+            <Segmented size="sm" value={view} onChange={setView} options={[{ value: "inbox", label: "To review", count: rows.length }, { value: "processed", label: "Done", count: processed.length }]} />
             {view === "inbox" && (
               <>
-                <Segmented size="sm" value={sort} onChange={setSort} options={[{ value: "score", label: "By score" }, { value: "revenue", label: "By revenue" }, { value: "workshop", label: "By workshop" }]} />
+                <Segmented size="sm" value={sort} onChange={setSort} options={[{ value: "score", label: "Best rated" }, { value: "revenue", label: "Biggest business" }, { value: "workshop", label: "Came to workshop" }]} />
                 {srcF && (
-                  <button type="button" onClick={() => setSrcF(null)} className="inline-flex h-7 items-center gap-1 rounded-full bg-d-soft px-2.5 text-[12px] font-medium text-d-accent">
+                  <button type="button" onClick={() => setSrcF(null)} aria-label={`Clear filter: ${srcF}`} className="inline-flex h-7 items-center gap-1 rounded-full bg-d-soft px-2.5 text-[12px] font-medium text-d-accent">
                     {srcF} <X className="h-3 w-3" />
                   </button>
                 )}
-                <SearchBox value={q} onChange={setQ} placeholder="Search leads" className="ml-auto w-[220px]" />
+                <SearchBox value={q} onChange={setQ} placeholder="Search name, company, city" className="ml-auto w-[220px]" />
               </>
             )}
           </div>
 
           {view === "processed" ? (
             <section className="desk-card divide-y divide-d-line">
-              {processed.length === 0 && <p className="px-5 py-12 text-center text-[13px] text-d-mute">Nothing triaged yet this session.</p>}
+              {processed.length === 0 && <p className="px-5 py-12 text-center text-[13px] text-d-mute">Nothing reviewed yet. Leads you assign, reject or message show up here.</p>}
               {processed.map((p, i) => {
                 const l = leads.find((x) => x.id === p.id);
                 if (!l) return null;
@@ -322,7 +325,7 @@ export default function LeadQualifier() {
                       </p>
                       <p className="text-[12px] text-d-mute">{p.detail}</p>
                     </div>
-                    <Pill tone={p.action === "Qualified" ? "ok" : p.action === "Disqualified" ? "late" : "info"}>{p.action}</Pill>
+                    <Pill tone={p.action === "Qualified" ? "ok" : p.action === "Disqualified" ? "late" : "info"}>{ACTION_LABEL[p.action]}</Pill>
                     {p.action !== "Asked" && (
                       <Btn size="sm" variant="ghost" icon={RotateCcw} onClick={() => undo(p)}>
                         Undo
@@ -335,8 +338,8 @@ export default function LeadQualifier() {
           ) : rows.length === 0 ? (
             <div className="desk-card flex min-h-[300px] flex-col items-center justify-center p-10 text-center">
               <Check className="h-8 w-8 text-d-ok" />
-              <p className="mt-3 font-serif text-[24px]">Inbox zero</p>
-              <p className="mt-1 text-[13.5px] text-d-mute">Every inbound lead has been triaged. New ones from tonight&apos;s ads land here by 9 AM.</p>
+              <p className="mt-3 text-[22px] font-semibold">All caught up</p>
+              <p className="mt-1 text-[13.5px] text-d-mute">Every new lead has been reviewed. Leads from tonight&apos;s ads show up here by 9 AM.</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -355,10 +358,10 @@ export default function LeadQualifier() {
                       <div className="min-w-0">
                         <div className="flex items-start gap-3.5">
                           <div className="flex w-[54px] shrink-0 flex-col items-center">
-                            <span className={cn("tnum font-serif text-[34px] font-medium leading-none", r.score >= 80 ? "text-d-ok" : r.score < 55 ? "text-d-late" : "")}>{r.score}</span>
-                            <span className="mt-1 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-d-mute">score</span>
+                            <span className={cn("tnum text-[32px] font-semibold leading-none tracking-[-0.02em]", r.score >= 80 ? "text-d-ok" : r.score < 55 ? "text-d-late" : "")}>{r.score}</span>
+                            <span className="mt-1 text-[11px] font-medium text-d-mute">AI rating</span>
                             {delta !== 0 && (
-                              <span className={cn("mt-1 inline-flex items-center font-mono text-[10.5px] font-semibold", delta > 0 ? "text-d-ok" : "text-d-late")}>
+                              <span title={`${delta > 0 ? "Up" : "Down"} ${Math.abs(delta)} place${Math.abs(delta) > 1 ? "s" : ""} with your rules`} className={cn("mt-1 inline-flex items-center text-[11px] font-semibold", delta > 0 ? "text-d-ok" : "text-d-late")}>
                                 {delta > 0 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
                                 {Math.abs(delta)}
                               </span>
@@ -367,8 +370,8 @@ export default function LeadQualifier() {
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <h3 className="font-serif text-[21px] font-medium leading-tight">{l.name}</h3>
-                              {r.score >= 80 && <Pill tone="ok">Hot</Pill>}
-                              {asked[l.id] && <Pill tone="info">Awaiting reply</Pill>}
+                              {r.score >= 80 && <Pill tone="ok">Great lead</Pill>}
+                              {asked[l.id] && <Pill tone="info">Waiting for reply</Pill>}
                             </div>
                             <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12.5px] text-d-mute">
                               <span className="inline-flex items-center gap-1 font-medium text-d-ink">
@@ -382,7 +385,7 @@ export default function LeadQualifier() {
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               <Pill>{l.revenue}</Pill>
                               <Pill>
-                                <Users className="h-3 w-3" /> {l.teamSize}
+                                <Users className="h-3 w-3" /> {l.teamSize} staff
                               </Pill>
                               <Pill>{l.source}</Pill>
                               <Pill mono>{l.phone}</Pill>
@@ -390,8 +393,8 @@ export default function LeadQualifier() {
                           </div>
                         </div>
                         <div className="mt-4 rounded-[12px] border border-[color-mix(in_oklab,var(--d-gold)_30%,var(--d-line))] bg-[color-mix(in_oklab,var(--d-gold)_6%,var(--d-panel))] p-3">
-                          <p className="mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[color-mix(in_oklab,var(--d-gold)_75%,black)]">
-                            <Sparkles className="h-3 w-3" /> Why this score
+                          <p className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-[color-mix(in_oklab,var(--d-gold)_75%,black)]">
+                            <Sparkles className="h-3.5 w-3.5" /> Why this rating
                           </p>
                           <ul className="space-y-1">
                             {rs.map((x) => (
@@ -406,7 +409,7 @@ export default function LeadQualifier() {
 
                       {/* breakdown */}
                       <div className="min-w-0">
-                        <SectionLabel action={<button type="button" onClick={() => setExpanded(open ? null : l.id)} className="text-[11.5px] font-medium text-d-accent hover:underline">{open ? "Hide maths" : "Show maths"}</button>}>Score breakdown</SectionLabel>
+                        <SectionLabel action={<button type="button" onClick={() => setExpanded(open ? null : l.id)} className="text-[12px] font-medium text-d-accent hover:underline">{open ? "Hide the maths" : "Show the maths"}</button>}>How the rating adds up</SectionLabel>
                         <ul className="space-y-2">
                           {FACTORS.map((fx) => {
                             const v = r.f[fx.id];
@@ -415,7 +418,7 @@ export default function LeadQualifier() {
                               <li key={fx.id}>
                                 <div className="flex items-baseline justify-between text-[12px]">
                                   <span>{fx.label}</span>
-                                  <span className="tnum font-mono text-[11.5px] text-d-mute">
+                                  <span className="tnum text-[11.5px] text-d-mute">
                                     {open ? `${v} × ${Math.round((w[fx.id] / weightSum) * 100)}% = ${Math.round((v * w[fx.id]) / weightSum)}` : v}
                                   </span>
                                 </div>
@@ -432,37 +435,37 @@ export default function LeadQualifier() {
                     {/* routing + actions */}
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-d-line bg-d-sunk/40 px-5 py-3.5">
                       <div className="min-w-0">
-                        <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-d-mute">Program</p>
+                        <p className="text-[12px] font-medium text-d-mute">Suggested program</p>
                         <p className="mt-0.5 flex items-center gap-1.5 text-[13.5px] font-semibold">
-                          {prog.short} <span className="tnum font-mono text-[12px] font-normal text-d-mute">{rupees(prog.price)}</span>
+                          {prog.short} <span className="tnum text-[12px] font-normal text-d-mute">{rupees(prog.price)}</span>
                           {r.prog !== l.interest && <span className="text-[11.5px] font-normal text-d-mute">(asked about {programById[l.interest].short})</span>}
                         </p>
                       </div>
                       <div className="min-w-0">
-                        <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-d-mute">
-                          Advisor {!override[l.id] && <AIMark label="Matched" className="normal-case tracking-normal" />}
+                        <p className="flex items-center gap-1.5 text-[12px] font-medium text-d-mute">
+                          Salesperson {!override[l.id] && <AIMark label="AI pick" />}
                         </p>
                         <div className="mt-0.5 flex items-center gap-2">
                           <PersonAvatar id={owner} size={22} />
-                          <select aria-label="Advisor" value={owner} onChange={(e) => setOverride((o) => ({ ...o, [l.id]: e.target.value }))} className="h-7 rounded-md border border-d-line bg-d-panel px-1.5 text-[13px] font-semibold outline-none focus:border-d-accent">
+                          <select aria-label="Salesperson" value={owner} onChange={(e) => setOverride((o) => ({ ...o, [l.id]: e.target.value }))} className="h-7 rounded-md border border-d-line bg-d-panel px-1.5 text-[13px] font-semibold outline-none focus:border-d-accent">
                             {r.adv.map((a) => (
                               <option key={a.id} value={a.id}>
-                                {personById[a.id]?.first} · {a.load} open
+                                {personById[a.id]?.first} · {a.load} open leads
                               </option>
                             ))}
                           </select>
                         </div>
-                        <p className="mt-0.5 max-w-[300px] truncate text-[11px] text-d-mute">{advInfo.why.join(", ") || `${advInfo.load} open leads, best capacity`}</p>
+                        <p className="mt-0.5 max-w-[300px] truncate text-[11px] text-d-mute">{advInfo.why.join(", ") || `${advInfo.load} open leads, has the most time`}</p>
                       </div>
                       <div className="ml-auto flex flex-wrap gap-2">
                         <Btn size="sm" variant="ghost" icon={MessageCircle} onClick={() => openAskFor(r)}>
-                          Ask a question
+                          Ask on WhatsApp
                         </Btn>
                         <Btn size="sm" icon={Ban} onClick={() => setDq({ id: l.id, reason: r.f.revenue < 40 && r.score < 55 ? DQ_REASONS[0] : DQ_REASONS[4], note: "" })}>
-                          Disqualify
+                          Not a fit
                         </Btn>
                         <Btn size="sm" variant="solid" icon={UserCheck} onClick={() => qualify(r)}>
-                          Qualify &amp; assign
+                          Assign to {personById[owner]?.first}
                         </Btn>
                       </div>
                     </div>
@@ -476,28 +479,29 @@ export default function LeadQualifier() {
         {/* ---------------- rail ---------------- */}
         <div className="min-w-0 space-y-4">
           <section className="desk-card p-5">
-            <SectionLabel action={changed ? <Btn size="sm" variant="ghost" icon={RotateCcw} onClick={() => setW(DEFAULT_W)}>Reset</Btn> : <AIMark label="Learned weights" />}>
+            <SectionLabel action={changed ? <Btn size="sm" variant="ghost" icon={RotateCcw} onClick={() => setW(DEFAULT_W)}>Reset</Btn> : <AIMark label="Set by AI" />}>
               <span className="inline-flex items-center gap-1.5">
-                <SlidersHorizontal className="h-3.5 w-3.5" /> Scoring rules
+                <SlidersHorizontal className="h-3.5 w-3.5" /> What matters most
               </span>
             </SectionLabel>
+            <p className="-mt-1 mb-3.5 text-[12px] text-d-mute">Drag to change how much each thing counts. The list re-sorts as you go.</p>
             <ul className="space-y-3.5">
               {FACTORS.map((fx) => (
                 <li key={fx.id}>
                   <div className="flex items-baseline justify-between">
                     <span className="text-[13px] font-medium">{fx.label}</span>
-                    <span className="tnum font-mono text-[12px] font-semibold">{Math.round((w[fx.id] / weightSum) * 100)}%</span>
+                    <span className="tnum text-[12px] font-semibold">{Math.round((w[fx.id] / weightSum) * 100)}%</span>
                   </div>
-                  <input type="range" min={0} max={50} value={w[fx.id]} onChange={(e) => setW((cur) => ({ ...cur, [fx.id]: Number(e.target.value) }))} className="mt-1 w-full accent-[var(--d-accent)]" aria-label={`${fx.label} weight`} />
+                  <input type="range" min={0} max={50} value={w[fx.id]} onChange={(e) => setW((cur) => ({ ...cur, [fx.id]: Number(e.target.value) }))} className="mt-1 w-full accent-[var(--d-accent)]" aria-label={`How much ${fx.label.toLowerCase()} counts`} />
                   <p className="text-[11.5px] text-d-mute">{fx.hint}</p>
                 </li>
               ))}
             </ul>
             <div className="mt-4 flex flex-wrap gap-1.5 border-t border-d-line pt-3">
               {[
-                { label: "Intent first", w: { revenue: 15, team: 10, pain: 25, workshop: 35, source: 15 } },
-                { label: "Big tickets", w: { revenue: 45, team: 25, pain: 10, workshop: 10, source: 10 } },
-                { label: "Referral heavy", w: { revenue: 20, team: 10, pain: 15, workshop: 15, source: 40 } },
+                { label: "Most interested first", w: { revenue: 15, team: 10, pain: 25, workshop: 35, source: 15 } },
+                { label: "Biggest businesses first", w: { revenue: 45, team: 25, pain: 10, workshop: 10, source: 10 } },
+                { label: "Referrals first", w: { revenue: 20, team: 10, pain: 15, workshop: 15, source: 40 } },
               ].map((p) => (
                 <button key={p.label} type="button" onClick={() => setW(p.w)} className="h-7 rounded-full border border-d-line px-2.5 text-[12px] font-medium hover:bg-d-sunk">
                   {p.label}
@@ -507,7 +511,19 @@ export default function LeadQualifier() {
           </section>
 
           <section className="desk-card p-5">
-            <SectionLabel action={srcF ? <button type="button" onClick={() => setSrcF(null)} className="text-[11.5px] text-d-accent hover:underline">Clear</button> : <span className="text-[11.5px] text-d-mute">{total} leads · Oct</span>}>Source mix</SectionLabel>
+            <SectionLabel action={srcF ? <button type="button" onClick={() => setSrcF(null)} className="text-[12px] text-d-accent hover:underline">Clear filter</button> : <span className="text-[12px] text-d-mute">{total} leads in Oct</span>}>Where leads come from</SectionLabel>
+            <Segmented
+              size="sm"
+              className="mb-3.5"
+              value={sourceView}
+              onChange={setSourceView}
+              options={[
+                { value: "share", label: "Share of leads" },
+                { value: "quality", label: "Average AI rating" },
+              ]}
+            />
+            {sourceView === "share" ? (
+            <>
             <div className="flex h-3 overflow-hidden rounded-full">
               {bySource.map((s, i) => (
                 <button key={s.source} type="button" title={`${s.source}: ${s.n}`} onClick={() => setSrcF(srcF === s.source ? null : s.source)} className="h-full transition-opacity hover:opacity-80" style={{ width: `${(s.n / total) * 100}%`, background: `color-mix(in oklab, var(--d-ink) ${80 - i * 10}%, var(--d-panel))`, opacity: srcF && srcF !== s.source ? 0.25 : 1 }} />
@@ -521,47 +537,47 @@ export default function LeadQualifier() {
                       <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: `color-mix(in oklab, var(--d-ink) ${80 - i * 10}%, var(--d-panel))` }} />
                       {s.source}
                     </span>
-                    <span className="tnum font-mono text-[11.5px] text-d-mute">{Math.round((s.n / total) * 100)}%</span>
+                    <span className="tnum text-[11.5px] text-d-mute">{Math.round((s.n / total) * 100)}%</span>
                   </button>
                 </li>
               ))}
             </ul>
-          </section>
-
-          <section className="desk-card p-5">
-            <SectionLabel action={<span className="text-[11.5px] text-d-mute">avg AI score</span>}>Quality by source</SectionLabel>
-            <HBars data={[...bySource].sort((a, b) => b.avg - a.avg).map((s) => ({ label: s.source, value: s.avg, sub: `${s.won} won of ${s.n}`, tone: (s.avg >= 70 ? "ok" : s.avg >= 60 ? "warn" : "late") as Tone }))} max={100} onSelect={(lab) => setSrcF(srcF === lab ? null : lab)} />
+            </>
+            ) : (
+              <HBars data={[...bySource].sort((a, b) => b.avg - a.avg).map((s) => ({ label: s.source, value: s.avg, sub: `${s.won} bought, of ${s.n}`, tone: (s.avg >= 70 ? "ok" : s.avg >= 60 ? "warn" : "late") as Tone }))} max={100} onSelect={(lab) => setSrcF(srcF === lab ? null : lab)} />
+            )}
+            <p className="mt-3 text-[12px] text-d-mute">Click a source to show only its leads.</p>
           </section>
 
           {best && worst && (
             <AgentNote
-              title="Lead quality by source"
+              title="Which sources bring the best leads"
               action={
                 <>
-                  <Btn size="sm" icon={Send} onClick={() => hq.notify({ kind: "agent", title: "Sent to Meera", body: `Source quality brief: shift budget toward ${best.source} lookalikes and workshop retargeting` })}>
+                  <Btn size="sm" icon={Send} onClick={() => hq.notify({ kind: "agent", title: "Sent to Meera", body: `Lead source summary: spend more on ads aimed at people like our ${best.source} leads, and on ads shown again to workshop visitors` })}>
                     Send to Meera
                   </Btn>
                   <Btn size="sm" variant="ghost" icon={Wand2} onClick={() => setW({ revenue: 20, team: 10, pain: 15, workshop: 15, source: 40 })}>
-                    Weight by source
+                    Rate by source
                   </Btn>
                 </>
               }
             >
-              {best.source} leads average {best.avg}, {best.avg - worst.avg} points above {worst.source} ({worst.avg}).
-              {meta && ` Meta ads bring ${Math.round((meta.n / total) * 100)}% of volume but average ${meta.avg}; most of their value comes once they attend the ₹51 workshop.`} Pushing Meta traffic into Batch 15 before a sales call should lift close rates more than raising ad spend.
+              {best.source} leads average {best.avg}, which is {best.avg - worst.avg} points higher than {worst.source} ({worst.avg}).
+              {meta && ` Meta ads bring ${Math.round((meta.n / total) * 100)}% of all leads but average ${meta.avg}; they mostly buy after the ₹51 workshop.`} Sending Meta leads to Batch 15 before a sales call should win more sales than spending more on ads.
             </AgentNote>
           )}
         </div>
       </div>
 
       {/* ---------------- modals ---------------- */}
-      <Modal open={bulk} onOpenChange={setBulk} title={`Auto-qualify ${hot.length} leads`} sub="Each goes to Qualified, gets an owner and a call task due in 2 hours.">
+      <Modal open={bulk} onOpenChange={setBulk} title={`Assign ${hot.length} great leads`} sub="Each one is marked a good fit and gets a salesperson and a first-call task due in 2 hours.">
         <ul className="desk-scroll max-h-[320px] divide-y divide-d-line overflow-y-auto rounded-[12px] border border-d-line">
           {hot.map((r) => {
             const owner = override[r.l.id] ?? r.adv[0].id;
             return (
               <li key={r.l.id} className="flex items-center gap-3 px-3.5 py-2.5">
-                <span className="tnum w-7 font-serif text-[18px] text-d-ok">{r.score}</span>
+                <span className="tnum w-7 text-[16px] font-semibold text-d-ok" title="AI rating out of 100">{r.score}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold">{r.l.name}</span>
                   <span className="block truncate text-[11.5px] text-d-mute">
@@ -579,12 +595,12 @@ export default function LeadQualifier() {
             Cancel
           </Btn>
           <Btn variant="solid" icon={CheckCheck} onClick={runBulk}>
-            Qualify all {hot.length}
+            Assign all {hot.length}
           </Btn>
         </div>
       </Modal>
 
-      <Modal open={!!dq} onOpenChange={(o) => !o && setDq(null)} title="Disqualify lead" sub={dq ? `${leads.find((l) => l.id === dq.id)?.name} · moves to Lost with the reason tagged` : undefined} width={520}>
+      <Modal open={!!dq} onOpenChange={(o) => !o && setDq(null)} title="Mark as not a fit" sub={dq ? `${leads.find((l) => l.id === dq.id)?.name} moves to Lost, with the reason saved` : undefined} width={520}>
         {dq && (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-1.5">
@@ -600,19 +616,19 @@ export default function LeadQualifier() {
                 Cancel
               </Btn>
               <Btn variant="danger" icon={Ban} onClick={confirmDq}>
-                Disqualify
+                Mark as not a fit
               </Btn>
             </div>
           </div>
         )}
       </Modal>
 
-      <Modal open={!!ask} onOpenChange={(o) => !o && setAsk(null)} title="Ask on WhatsApp" sub="The AI picked the question that fills this lead's weakest signal." width={540}>
+      <Modal open={!!ask} onOpenChange={(o) => !o && setAsk(null)} title="Ask on WhatsApp" sub="AI picked a question about what we know least about this lead." width={540}>
         {ask && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <AIMark label="Drafted from weakest signal" />
-              <span className="font-mono text-[11px] text-d-mute">{leads.find((l) => l.id === ask.id)?.phone}</span>
+              <AIMark label="AI draft" />
+              <span className="tnum text-[12px] text-d-mute">{leads.find((l) => l.id === ask.id)?.phone}</span>
             </div>
             <textarea value={ask.text} onChange={(e) => setAsk({ ...ask, text: e.target.value })} rows={5} className={cn(inputClass, "h-auto py-2.5 leading-relaxed")} />
             <div className="flex justify-end gap-2">

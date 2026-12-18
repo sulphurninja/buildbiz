@@ -152,6 +152,15 @@ const seedReports: Report[] = DATES.flatMap((d, di) =>
 const OUTCOMES = ["Consult booked", "Proposal sent", "Closed", "Call back", "Not interested", "WhatsApp follow-up", "Consult booked", "Proposal sent"] as const;
 type Outcome = (typeof OUTCOMES)[number];
 const OUTCOME_TONE: Record<Outcome, Tone> = { "Consult booked": "info", "Proposal sent": "accent", Closed: "ok", "Call back": "warn", "Not interested": "late", "WhatsApp follow-up": "neutral" };
+const OUTCOME_LABEL: Record<Outcome, string> = { "Consult booked": "Meeting booked", "Proposal sent": "Proposal sent", Closed: "Sale closed", "Call back": "Call back", "Not interested": "Not interested", "WhatsApp follow-up": "WhatsApp follow-up" };
+
+const INSIGHT_TABS = [
+  { value: "trends", label: "Trends" },
+  { value: "concerns", label: "Customer concerns" },
+  { value: "hours", label: "Best hours" },
+  { value: "calls", label: "Call results" },
+] as const;
+type Insight = (typeof INSIGHT_TABS)[number]["value"];
 
 const HOURS = ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19"];
 
@@ -167,7 +176,8 @@ export default function SalesReports() {
   const [open, setOpen] = React.useState<string | null>(null);
   const [submitOpen, setSubmitOpen] = React.useState(false);
   const [reminded, setReminded] = React.useState<Record<string, boolean>>({});
-  const [metric, setMetric] = React.useState<"Revenue" | "Dials" | "Connect %" | "Consults">("Revenue");
+  const [metric, setMetric] = React.useState<"Revenue" | "Calls" | "% answered" | "Meetings">("Revenue");
+  const [insight, setInsight] = React.useState<Insight>("trends");
 
   const date = DATES[di];
   const dayReports = reports.filter((r) => r.date === date.id);
@@ -191,7 +201,7 @@ export default function SalesReports() {
   // trends: oldest → newest over all report days
   const trendOf = (advisor: string) => {
     const list = [...DATES].reverse().map((d) => reports.find((r) => r.date === d.id && r.advisor === advisor));
-    const pick = (r?: Report) => (!r ? 0 : metric === "Revenue" ? r.revenue : metric === "Dials" ? r.dialled : metric === "Consults" ? r.consults : Math.round((r.connected / Math.max(1, r.dialled)) * 100));
+    const pick = (r?: Report) => (!r ? 0 : metric === "Revenue" ? r.revenue : metric === "Calls" ? r.dialled : metric === "Meetings" ? r.consults : Math.round((r.connected / Math.max(1, r.dialled)) * 100));
     return list.map(pick);
   };
 
@@ -249,38 +259,38 @@ export default function SalesReports() {
   function remind(ids: string[]) {
     setReminded((cur) => ({ ...cur, ...Object.fromEntries(ids.map((id) => [`${date.id}:${id}`, true])) }));
     const names = ids.map((id) => personById[id]?.first).join(" and ");
-    hq.log(`nudged ${names} on WhatsApp to file the ${date.id} sales report`, "warn");
-    hq.notify({ kind: "task", title: `Report reminder sent to ${names}`, body: `${date.day} ${date.id} day report is ${date.id === "20 Oct" ? "past the 8:00 PM cut-off" : "missing"}. AI draft attached so it takes 2 minutes.`, href: "/hq/sales-reports" });
+    hq.log(`reminded ${names} on WhatsApp to send the ${date.id} sales report`, "warn");
+    hq.notify({ kind: "task", title: `Report reminder sent to ${names}`, body: `${date.day} ${date.id} report is ${date.id === "20 Oct" ? "past the 8 PM deadline" : "missing"}. The AI draft is attached, so it takes 2 minutes.`, href: "/hq/sales-reports" });
   }
 
   function acknowledge(r: Report) {
     setReports((cur) => cur.map((x) => (x.id === r.id ? { ...x, acked: true } : x)));
-    hq.log(`acknowledged ${personById[r.advisor]?.first}'s ${r.date} sales report`, "ok");
-    toast.success("Acknowledged", { description: `${personById[r.advisor]?.first} sees your thumbs-up on the report.` });
+    hq.log(`marked ${personById[r.advisor]?.first}'s ${r.date} sales report as seen`, "ok");
+    toast.success("Marked as seen", { description: `${personById[r.advisor]?.first} gets a thumbs-up on the report.` });
   }
 
   const columns: Column<Report>[] = [
-    { key: "who", label: "Advisor", sort: (r) => personById[r.advisor]?.first ?? "", render: (r) => <PersonChip id={r.advisor} sub={`${r.submittedAt}${r.aiDrafted ? " · AI draft" : ""}`} /> },
-    { key: "dial", label: "Dialled", align: "right", sort: (r) => r.dialled, render: (r) => <N>{r.dialled}</N> },
-    { key: "conn", label: "Connected", align: "right", sort: (r) => r.connected / Math.max(1, r.dialled), render: (r) => <N>{r.connected}<span className="ml-1 text-[10.5px] text-d-mute">{Math.round((r.connected / Math.max(1, r.dialled)) * 100)}%</span></N> },
-    { key: "talk", label: "Talk time", align: "right", sort: (r) => r.talk, render: (r) => <N>{fmtTalk(r.talk)}</N> },
-    { key: "cons", label: "Consults", align: "right", sort: (r) => r.consults, render: (r) => <N>{r.consults}</N> },
+    { key: "who", label: "Salesperson", sort: (r) => personById[r.advisor]?.first ?? "", render: (r) => <PersonChip id={r.advisor} sub={`Sent ${r.submittedAt}${r.aiDrafted ? " · AI draft" : ""}`} /> },
+    { key: "dial", label: "Calls made", align: "right", sort: (r) => r.dialled, render: (r) => <N>{r.dialled}</N> },
+    { key: "conn", label: "Answered", align: "right", sort: (r) => r.connected / Math.max(1, r.dialled), render: (r) => <N>{r.connected}<span className="ml-1 text-[11px] text-d-mute">{Math.round((r.connected / Math.max(1, r.dialled)) * 100)}%</span></N> },
+    { key: "talk", label: "Time on calls", align: "right", sort: (r) => r.talk, render: (r) => <N>{fmtTalk(r.talk)}</N> },
+    { key: "cons", label: "Meetings", align: "right", sort: (r) => r.consults, render: (r) => <N>{r.consults}</N> },
     { key: "prop", label: "Proposals", align: "right", sort: (r) => r.proposals, render: (r) => <N>{r.proposals}</N> },
-    { key: "close", label: "Closes", align: "right", sort: (r) => r.closes, render: (r) => <N strong={r.closes > 0}>{r.closes}</N> },
+    { key: "close", label: "Sales", align: "right", sort: (r) => r.closes, render: (r) => <N strong={r.closes > 0}>{r.closes}</N> },
     { key: "rev", label: "Revenue", align: "right", sort: (r) => r.revenue, render: (r) => <N strong>{r.revenue ? rupees(r.revenue) : "-"}</N> },
-    { key: "obj", label: "Top objection", wide: true, render: (r) => <span className="block max-w-[200px] truncate text-[12px] text-d-mute" title={r.objection}>{r.objection}</span> },
-    { key: "ack", label: "", render: (r) => (r.acked ? <Pill tone="ok">Acked</Pill> : <Pill tone="neutral">New</Pill>) },
+    { key: "obj", label: "Main concern heard", wide: true, render: (r) => <span className="block max-w-[200px] truncate text-[12px] text-d-mute" title={r.objection}>{r.objection}</span> },
+    { key: "ack", label: "", render: (r) => (r.acked ? <Pill tone="ok">Seen</Pill> : <Pill tone="neutral">New</Pill>) },
   ];
 
   type OutcomeRow = (typeof outcomes)[number];
   const outcomeCols: Column<OutcomeRow>[] = [
-    { key: "t", label: "Time (IST)", sort: (o) => o.sortTime, render: (o) => <span className="font-mono text-[12px]">{o.time}</span> },
-    { key: "lead", label: "Lead", sort: (o) => o.lead.name, render: (o) => <span className="block min-w-0"><span className="block truncate font-medium">{o.lead.name}</span><span className="block truncate text-[11.5px] text-d-mute">{o.lead.company} · {o.lead.city}</span></span> },
-    { key: "by", label: "Advisor", render: (o) => <PersonChip id={o.lead.owner} /> },
-    { key: "o", label: "Outcome", render: (o) => <Pill tone={OUTCOME_TONE[o.outcome]}>{o.outcome}</Pill> },
+    { key: "t", label: "Time", sort: (o) => o.sortTime, render: (o) => <span className="text-[12px]">{o.time}</span> },
+    { key: "lead", label: "Customer", sort: (o) => o.lead.name, render: (o) => <span className="block min-w-0"><span className="block truncate font-medium">{o.lead.name}</span><span className="block truncate text-[11.5px] text-d-mute">{o.lead.company} · {o.lead.city}</span></span> },
+    { key: "by", label: "Salesperson", render: (o) => <PersonChip id={o.lead.owner} /> },
+    { key: "o", label: "Result", render: (o) => <Pill tone={OUTCOME_TONE[o.outcome]}>{OUTCOME_LABEL[o.outcome]}</Pill> },
     { key: "p", label: "Program", wide: true, render: (o) => <span className="text-[12px]">{programById[o.lead.interest].short}</span> },
-    { key: "m", label: "Mins", align: "right", sort: (o) => o.mins, render: (o) => <N>{o.mins}</N> },
-    { key: "v", label: "Value", align: "right", sort: (o) => o.lead.value, render: (o) => <N>{rupees(o.lead.value)}</N> },
+    { key: "m", label: "Minutes", align: "right", sort: (o) => o.mins, render: (o) => <N>{o.mins}</N> },
+    { key: "v", label: "Deal value", align: "right", sort: (o) => o.lead.value, render: (o) => <N>{rupees(o.lead.value)}</N> },
   ];
 
   const isToday = di === 0;
@@ -288,14 +298,13 @@ export default function SalesReports() {
   return (
     <div>
       <PageHeader
-        kicker="Revenue"
         icon={CalendarCheck}
-        title="Sales Day Reports"
-        sub="Every advisor files an end-of-day report by 8:00 PM IST. The agent drafts it from Exotel call data and CRM outcomes; the advisor edits and submits."
+        title="Sales Reports"
+        sub="Each salesperson's day in numbers. AI fills in the report, they check it and send it by 8 PM."
         actions={
           <>
-            <Btn icon={Download} onClick={() => { hq.log(`exported ${date.id} sales day reports`, "info"); toast.success("Exported", { description: `sales-day-${date.id.replace(" ", "-").toLowerCase()}.csv` }); }}>Export</Btn>
-            <Btn variant="solid" icon={ClipboardEdit} onClick={() => setSubmitOpen(true)}>{hq.me.role === "sales" ? "Submit my report" : "File a report"}</Btn>
+            <Btn icon={Download} onClick={() => { hq.log(`exported ${date.id} sales reports`, "info"); toast.success("Downloaded", { description: `sales-day-${date.id.replace(" ", "-").toLowerCase()}.csv` }); }}>Download CSV</Btn>
+            <Btn variant="solid" icon={ClipboardEdit} onClick={() => setSubmitOpen(true)}>{hq.me.role === "sales" ? "Send my report" : "Fill in a report"}</Btn>
           </>
         }
       />
@@ -309,48 +318,46 @@ export default function SalesReports() {
           onChange={(id) => setDi(DATES.findIndex((d) => d.id === id))}
         />
         <IconBtn icon={ChevronRight} label="Later day" disabled={di === 0} onClick={() => setDi((v) => Math.max(0, v - 1))} />
-        {date.note && <Pill tone={isToday ? "accent" : "info"}>{date.note}</Pill>}
-        <span className="ml-auto text-[12px] text-d-mute">{dayReports.length} of {salesTeam.length} filed{isToday ? " · cut-off 8:00 PM passed" : ""}</span>
+        {date.note && <Pill tone={isToday ? "accent" : "info"}>{date.note === "Post-workshop day 1" ? "Day after workshop" : date.note}</Pill>}
+        <span className="ml-auto text-[12.5px] text-d-mute">{dayReports.length} of {salesTeam.length} sent{isToday ? " · 8 PM deadline passed" : ""}</span>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        <Metric label="Dialled" value={totals.dialled.toLocaleString("en-IN")} delta={delta(totals.dialled, prevDial)} hint={`${Math.round(connectRate * 100)}% connected`} />
-        <Metric label="Talk time" value={fmtTalk(totals.talk)} hint={`${Math.round(totals.talk / Math.max(1, totals.connected))} min per connect`} />
-        <Metric label="Consults booked" value={String(totals.consults)} hint="for the next 3 days" />
-        <Metric label="Proposals" value={String(totals.proposals)} hint={`${Math.round((totals.proposals / Math.max(1, totals.consults)) * 100)}% of consults`} />
-        <Metric label="Closes" value={String(totals.closes)} hint={`${Math.round((totals.closes / Math.max(1, totals.proposals)) * 100)}% of proposals`} />
-        <Metric label="Revenue" value={rupees(totals.revenue)} delta={delta(totals.revenue, prevRev)} hint="vs previous report day" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Metric label="Calls made" value={totals.dialled.toLocaleString("en-IN")} delta={delta(totals.dialled, prevDial)} hint={`${Math.round(connectRate * 100)}% answered · ${fmtTalk(totals.talk)} on calls`} />
+        <Metric label="Meetings booked" value={String(totals.consults)} hint={`${totals.proposals} proposals sent`} />
+        <Metric label="Sales closed" value={String(totals.closes)} hint={`${Math.round((totals.closes / Math.max(1, totals.proposals)) * 100)}% of proposals`} />
+        <Metric label="Revenue" value={rupees(totals.revenue)} delta={delta(totals.revenue, prevRev)} hint="vs the previous day" />
       </div>
 
       {/* AI summary + missing */}
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <AgentNote
           className="self-start"
-          title={<span className="flex flex-wrap items-center gap-2">Team summary for {date.day} {date.id} <AIMark label="Sales agent" /></span>}
+          title={<span className="flex flex-wrap items-center gap-2">AI summary for {date.day} {date.id} <AIMark /></span>}
           action={
             <>
-              <Btn size="sm" variant="solid" icon={MessageCircle} onClick={() => { hq.log(`posted the ${date.id} AI sales summary to the #sales WhatsApp group`, "accent"); hq.notify({ kind: "agent", title: "Sales summary posted", body: `${date.id}: ${totals.closes} closes, ${rupees(totals.revenue)}. Sent to the Sales WhatsApp group.`, href: "/hq/sales-reports" }); }}>Post to Sales group</Btn>
-              <Btn size="sm" icon={Wand2} onClick={() => { hq.addTask({ title: `Objection drill: "${objectionCounts[0]?.label}" (from ${date.id} reports)`, owner: "rohan", status: "Todo", priority: "P2", due: "Tomorrow", dueIn: 1, area: "Sales", aiDrafted: true }); hq.log(`created an objection-handling drill task for Rohan`, "accent"); toast.success("Drill scheduled for Rohan", { description: "In Task Manager, due tomorrow." }); }}>Schedule objection drill</Btn>
-              <Btn size="sm" variant="ghost" onClick={() => hq.openAsk(`Summarise the ${date.id} sales reports and tell me who needs coaching`)}>Ask HQ</Btn>
+              <Btn size="sm" variant="solid" icon={MessageCircle} onClick={() => { hq.log(`posted the ${date.id} AI sales summary to the Sales WhatsApp group`, "accent"); hq.notify({ kind: "agent", title: "Sales summary posted", body: `${date.id}: ${totals.closes} sales, ${rupees(totals.revenue)}. Sent to the Sales WhatsApp group.`, href: "/hq/sales-reports" }); }}>Share on WhatsApp group</Btn>
+              <Btn size="sm" icon={Wand2} onClick={() => { hq.addTask({ title: `Practice session: handling "${objectionCounts[0]?.label}" (from ${date.id} reports)`, owner: "rohan", status: "Todo", priority: "P2", due: "Tomorrow", dueIn: 1, area: "Sales", aiDrafted: true }); hq.log(`created a practice-session task for Rohan`, "accent"); toast.success("Practice session added for Rohan", { description: "In Tasks, due tomorrow." }); }}>Plan a practice session</Btn>
+              <Btn size="sm" variant="ghost" onClick={() => hq.openAsk(`Summarise the ${date.id} sales reports and tell me who needs coaching`)}>Ask AI</Btn>
             </>
           }
         >
           {dayReports.length === 0 ? (
-            "No reports filed for this day yet."
+            "No reports sent for this day yet."
           ) : (
             <>
-              {dayReports.length} of {salesTeam.length} advisors filed. The team dialled {totals.dialled.toLocaleString("en-IN")} and connected {Math.round(connectRate * 100)}%, booking {totals.consults} consultations and closing {totals.closes} for {rupees(totals.revenue)}
+              {dayReports.length} of {salesTeam.length} salespeople sent their report. The team made {totals.dialled.toLocaleString("en-IN")} calls ({Math.round(connectRate * 100)}% answered), booked {totals.consults} meetings and closed {totals.closes} sales for {rupees(totals.revenue)}
               {prevRev ? ` (${delta(totals.revenue, prevRev)} vs ${DATES[di + 1].id})` : ""}.{" "}
-              {best && best.revenue > 0 && <>{personById[best.advisor]?.first} led with {rupees(best.revenue)} from {best.closes} close{best.closes === 1 ? "" : "s"}. </>}
-              The most common objection was <b>&ldquo;{objectionCounts[0]?.label}&rdquo;</b>
-              {objectionCounts[0]?.label.includes("Diwali") ? "; Diwali is 8 Nov, so offer a post-Diwali start date with today's price locked" : objectionCounts[0]?.label.includes("EMI") ? "; the Bajaj Finserv 0% EMI link closed 3 of 4 such calls last week" : "; Rohan's 11 AM drill covers it"}.{" "}
-              {anomalies[0] && <>{personById[anomalies[0].r.advisor]?.first}&apos;s connect rate fell to {Math.round(anomalies[0].now * 100)}% from a usual {Math.round(anomalies[0].avg * 100)}%. </>}
-              {missing.length > 0 && <>Still missing: {missing.map((p) => p.first).join(", ")}.</>}
+              {best && best.revenue > 0 && <>{personById[best.advisor]?.first} led with {rupees(best.revenue)} from {best.closes} sale{best.closes === 1 ? "" : "s"}. </>}
+              The concern heard most was <b>&ldquo;{objectionCounts[0]?.label}&rdquo;</b>
+              {objectionCounts[0]?.label.includes("Diwali") ? "; Diwali is 8 Nov, so offer a start date after Diwali with today's price locked" : objectionCounts[0]?.label.includes("EMI") ? "; the Bajaj Finserv 0% EMI link closed 3 of 4 such calls last week" : "; Rohan's 11 AM practice session covers it"}.{" "}
+              {anomalies[0] && <>{personById[anomalies[0].r.advisor]?.first}&apos;s answered calls fell to {Math.round(anomalies[0].now * 100)}% from a usual {Math.round(anomalies[0].avg * 100)}%. </>}
+              {missing.length > 0 && <>Still waiting on: {missing.map((p) => p.first).join(", ")}.</>}
             </>
           )}
         </AgentNote>
 
-        <Panel title="Missing reports" sub={missing.length ? `${missing.length} not filed for ${date.id}` : "Everyone filed"} action={missing.length > 1 ? <Btn size="sm" variant="solid" icon={BellRing} onClick={() => remind(missing.map((p) => p.id))}>Remind all</Btn> : undefined}>
+        <Panel title="Reports not sent" sub={missing.length ? `${missing.length} still to come for ${date.id}` : "Everyone has sent theirs"} action={missing.length > 1 ? <Btn size="sm" variant="solid" icon={BellRing} onClick={() => remind(missing.map((p) => p.id))}>Remind everyone</Btn> : undefined}>
           {missing.length === 0 ? (
             <p className="flex items-center gap-2 text-[13px] text-d-mute"><ThumbsUp className="h-4 w-4 text-d-ok" /> All {salesTeam.length} reports are in.</p>
           ) : (
@@ -362,25 +369,25 @@ export default function SalesReports() {
                     <PersonAvatar id={p.id} size={30} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13px] font-medium">{p.name}</span>
-                      <span className="block text-[11.5px] text-d-mute">{isToday ? "51 min past cut-off" : "never filed"} · {p.online ? "online" : "offline"} · AI draft ready</span>
+                      <span className="block text-[12px] text-d-mute">{isToday ? "51 min late" : "Never sent"} · {p.online ? "online" : "offline"} · AI draft ready</span>
                     </span>
-                    <Btn size="sm" icon={MessageCircle} disabled={reminded[key]} onClick={() => remind([p.id])}>{reminded[key] ? "Nudged" : "WhatsApp"}</Btn>
+                    <Btn size="sm" icon={MessageCircle} disabled={reminded[key]} onClick={() => remind([p.id])}>{reminded[key] ? "Reminded" : "Remind on WhatsApp"}</Btn>
                   </li>
                 );
               })}
               <li className="pt-1">
-                <Btn size="sm" variant="ghost" onClick={() => setSubmitOpen(true)}>File on their behalf from the AI draft</Btn>
+                <Btn size="sm" variant="ghost" onClick={() => setSubmitOpen(true)}>Fill it in for them using the AI draft</Btn>
               </li>
             </ul>
           )}
           {anomalies.length > 0 && (
             <div className="mt-4 border-t border-d-line pt-3">
-              <SectionLabel>Anomalies</SectionLabel>
+              <SectionLabel>Unusual today</SectionLabel>
               {anomalies.slice(0, 2).map((a) => (
                 <button key={a.r.id} type="button" onClick={() => setOpen(a.r.id)} className="flex w-full items-center gap-2 py-1 text-left text-[12.5px] hover:underline">
                   <span className="h-2 w-2 rounded-full bg-d-warn" />
-                  {personById[a.r.advisor]?.first}: connect {Math.round(a.now * 100)}% vs usual {Math.round(a.avg * 100)}%
-                  <AIMark className="ml-auto" label="Flag" />
+                  {personById[a.r.advisor]?.first}: {Math.round(a.now * 100)}% of calls answered, usually {Math.round(a.avg * 100)}%
+                  <AIMark className="ml-auto" label="Spotted by AI" />
                 </button>
               ))}
             </div>
@@ -390,67 +397,75 @@ export default function SalesReports() {
 
       {/* Team table */}
       <Panel className="mt-4" title="Team reports" sub={`${date.day} ${date.id} · click a row to read the full report`}>
-        <DataTable rows={dayReports} columns={columns} rowKey={(r) => r.id} onRow={(r) => setOpen(r.id)} empty="No reports filed for this day." bulk={[{ label: "Acknowledge", run: (ids) => { setReports((cur) => cur.map((x) => (ids.includes(x.id) ? { ...x, acked: true } : x))); hq.log(`acknowledged ${ids.length} sales reports for ${date.id}`, "ok"); toast.success(`${ids.length} reports acknowledged`); } }]} />
+        <DataTable rows={dayReports} columns={columns} rowKey={(r) => r.id} onRow={(r) => setOpen(r.id)} empty="No reports sent for this day." bulk={[{ label: "Mark as seen", run: (ids) => { setReports((cur) => cur.map((x) => (ids.includes(x.id) ? { ...x, acked: true } : x))); hq.log(`marked ${ids.length} sales reports for ${date.id} as seen`, "ok"); toast.success(`${ids.length} reports marked as seen`); } }]} />
       </Panel>
 
-      {/* Trends + objections + heat */}
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Panel title="Trends by advisor" sub={`Last ${DATES.length} report days, oldest to newest`} action={<Segmented size="sm" options={["Revenue", "Dials", "Connect %", "Consults"] as const} value={metric} onChange={setMetric} />}>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {salesTeam.map((p) => {
-              const t = trendOf(p.id);
-              const last = t[t.length - 1 - di];
-              const avg = Math.round(t.reduce((a, b) => a + b, 0) / t.length);
-              const fmt = (v: number) => (metric === "Revenue" ? rupees(v) : metric === "Connect %" ? `${v}%` : String(v));
-              return (
-                <li key={p.id} className="rounded-xl border border-d-line p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <PersonChip id={p.id} sub={p.title} />
-                    <span className="text-right">
-                      <span className="tnum block font-mono text-[13px] font-semibold">{fmt(last)}</span>
-                      <span className="block text-[11px] text-d-mute">avg {fmt(avg)}</span>
-                    </span>
-                  </div>
-                  <Sparkline data={t} tone={last >= avg ? "ok" : "warn"} height={38} className="mt-2" />
-                </li>
-              );
-            })}
-            <li className="flex flex-col justify-center rounded-xl border border-dashed border-d-line p-3 text-[12.5px] leading-snug text-d-mute">
-              <AIMark className="mb-1.5 self-start" />
-              Revenue peaks two days after each workshop and decays within a week. Sneha holds her connect rate best through the dip.
-              <button type="button" className="mt-1.5 self-start font-medium text-d-accent hover:underline" onClick={() => hq.openAsk("How does each advisor's performance change in the week after a workshop?")}>Ask why</button>
-            </li>
-          </ul>
-        </Panel>
+      {/* Deeper insights, one at a time */}
+      <div className="mt-6">
+        <SectionLabel action={<Segmented size="sm" options={INSIGHT_TABS} value={insight} onChange={setInsight} />}>More detail</SectionLabel>
 
-        <div className="space-y-4">
-          <Panel title="Objections heard" sub={`Mentions across ${date.id} reports and call notes`}>
-            <HBars data={objectionCounts.slice(0, 6).map((o, i) => ({ ...o, tone: (i === 0 ? "accent" : "info") as Tone }))} onSelect={(label) => hq.openAsk(`Best rebuttal for the objection "${label}" from our call recordings`)} />
-            <p className="mt-3 text-[11.5px] text-d-mute">Click an objection to ask HQ for the best rebuttal from call recordings.</p>
+        {insight === "trends" && (
+          <Panel title="How each person is trending" sub={`Last ${DATES.length} working days, oldest to newest`} action={<Segmented size="sm" options={["Revenue", "Calls", "% answered", "Meetings"] as const} value={metric} onChange={setMetric} />}>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {salesTeam.map((p) => {
+                const t = trendOf(p.id);
+                const last = t[t.length - 1 - di];
+                const avg = Math.round(t.reduce((a, b) => a + b, 0) / t.length);
+                const fmt = (v: number) => (metric === "Revenue" ? rupees(v) : metric === "% answered" ? `${v}%` : String(v));
+                return (
+                  <li key={p.id} className="rounded-xl border border-d-line p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <PersonChip id={p.id} sub={p.title} />
+                      <span className="text-right">
+                        <span className="tnum block text-[13px] font-semibold">{fmt(last)}</span>
+                        <span className="block text-[11.5px] text-d-mute">usually {fmt(avg)}</span>
+                      </span>
+                    </div>
+                    <Sparkline data={t} tone={last >= avg ? "ok" : "warn"} height={38} className="mt-2" />
+                  </li>
+                );
+              })}
+              <li className="flex flex-col justify-center rounded-xl border border-dashed border-d-line p-3 text-[12.5px] leading-snug text-d-mute">
+                <AIMark className="mb-1.5 self-start" />
+                Revenue peaks two days after each workshop and drops off within a week. Sneha keeps the most calls answered through the dip.
+                <button type="button" className="mt-1.5 self-start font-medium text-d-accent hover:underline" onClick={() => hq.openAsk("How does each salesperson's performance change in the week after a workshop?")}>Ask AI why</button>
+              </li>
+            </ul>
           </Panel>
-          <Panel title="Connect rate by hour" sub="% of dials answered, IST">
+        )}
+
+        {insight === "concerns" && (
+          <Panel title="What customers pushed back on" sub={`Mentions in ${date.id} reports and call notes`}>
+            <HBars data={objectionCounts.slice(0, 6).map((o, i) => ({ ...o, tone: (i === 0 ? "accent" : "info") as Tone }))} onSelect={(label) => hq.openAsk(`Best reply to the customer concern "${label}" from our call recordings`)} />
+            <p className="mt-3 text-[12px] text-d-mute">Click a concern and AI finds the best reply from past calls.</p>
+          </Panel>
+        )}
+
+        {insight === "hours" && (
+          <Panel title="Best hours to call" sub="% of calls answered, by hour (IST)">
             {dayReports.length ? (
-              <HeatGrid rows={dayReports.map((r) => personById[r.advisor]?.first ?? r.advisor)} cols={HOURS} values={heat} format={(v) => `${v}`} onCell={(ri, ci) => toast(`${personById[dayReports[ri].advisor]?.first} at ${HOURS[ci]}:00`, { description: `${heat[ri][ci]}% connect rate on ${date.id}. Best team hour: 12:00.` })} />
+              <HeatGrid rows={dayReports.map((r) => personById[r.advisor]?.first ?? r.advisor)} cols={HOURS} values={heat} format={(v) => `${v}`} onCell={(ri, ci) => toast(`${personById[dayReports[ri].advisor]?.first} at ${HOURS[ci]}:00`, { description: `${heat[ri][ci]}% of calls answered on ${date.id}. Best team hour: 12:00.` })} />
             ) : (
-              <p className="text-[13px] text-d-mute">No data.</p>
+              <p className="text-[13px] text-d-mute">No reports for this day.</p>
             )}
           </Panel>
-        </div>
-      </div>
+        )}
 
-      {/* Outcomes */}
-      <Panel className="mt-4" title="Outcomes logged" sub={`Notable call outcomes on ${date.id}, from the Calling CRM`} icon={Phone}>
-        <DataTable
-          rows={outcomes}
-          columns={outcomeCols}
-          rowKey={(o) => o.id}
-          search={(o) => `${o.lead.name} ${o.lead.company} ${o.lead.city} ${personById[o.lead.owner]?.first}`}
-          searchPlaceholder="Lead, company, advisor"
-          filter={{ get: (o) => o.outcome, options: ["Consult booked", "Proposal sent", "Closed", "Call back", "Not interested"] }}
-          pageSize={12}
-          dense
-        />
-      </Panel>
+        {insight === "calls" && (
+          <Panel title="Call results" sub={`Key calls on ${date.id}, from the Call List`} icon={Phone}>
+            <DataTable
+              rows={outcomes}
+              columns={outcomeCols}
+              rowKey={(o) => o.id}
+              search={(o) => `${o.lead.name} ${o.lead.company} ${o.lead.city} ${personById[o.lead.owner]?.first}`}
+              searchPlaceholder="Search customer, company or salesperson"
+              filter={{ get: (o) => OUTCOME_LABEL[o.outcome], options: ["Meeting booked", "Proposal sent", "Sale closed", "Call back", "Not interested"] }}
+              pageSize={12}
+              dense
+            />
+          </Panel>
+        )}
+      </div>
 
       <ReportSheet report={openReport} reports={reports} onClose={() => setOpen(null)} onAck={acknowledge} />
       <SubmitModal
@@ -461,8 +476,8 @@ export default function SalesReports() {
         onSubmit={(r) => {
           setReports((cur) => [...cur.filter((x) => x.id !== r.id), r]);
           const who = personById[r.advisor]?.first;
-          hq.log(`submitted ${who}'s ${r.date} sales day report (${r.closes} closes, ${rupees(r.revenue)})`, "ok");
-          hq.notify({ kind: "task", title: `${who} filed the ${r.date} day report`, body: `${r.dialled} dials, ${r.consults} consults, ${r.closes} closes, ${rupees(r.revenue)}.`, href: "/hq/sales-reports" });
+          hq.log(`sent ${who}'s ${r.date} sales report (${r.closes} sales, ${rupees(r.revenue)})`, "ok");
+          hq.notify({ kind: "task", title: `${who} sent the ${r.date} sales report`, body: `${r.dialled} calls, ${r.consults} meetings, ${r.closes} sales, ${rupees(r.revenue)}.`, href: "/hq/sales-reports" });
         }}
       />
     </div>
@@ -486,15 +501,15 @@ function ReportSheet({ report, reports, onClose, onAck }: { report: Report | nul
     <Sheet
       open={!!r}
       onOpenChange={(o) => !o && onClose()}
-      eyebrow={r ? `Day report · ${r.date} · filed ${r.submittedAt}` : ""}
+      eyebrow={r ? `Sales report · ${r.date} · sent ${r.submittedAt}` : ""}
       title={p?.name ?? ""}
       sub={p?.title}
       width={540}
       footer={
         r && (
           <>
-            <Btn icon={MessageCircle} onClick={() => { hq.log(`replied to ${p?.first}'s ${r.date} report`, "info"); toast.success(`Reply sent to ${p?.first}`, { description: "On WhatsApp, threaded under the report." }); }}>Reply</Btn>
-            <Btn variant="solid" icon={ThumbsUp} disabled={r.acked} onClick={() => onAck(r)}>{r.acked ? "Acknowledged" : "Acknowledge"}</Btn>
+            <Btn icon={MessageCircle} onClick={() => { hq.log(`replied to ${p?.first}'s ${r.date} report`, "info"); toast.success(`Reply sent to ${p?.first}`, { description: "On WhatsApp, under the report." }); }}>Reply on WhatsApp</Btn>
+            <Btn variant="solid" icon={ThumbsUp} disabled={r.acked} onClick={() => onAck(r)}>{r.acked ? "Seen" : "Mark as seen"}</Btn>
           </>
         )
       }
@@ -502,25 +517,25 @@ function ReportSheet({ report, reports, onClose, onAck }: { report: Report | nul
       {r && (
         <div className="space-y-5">
           <div className="flex flex-wrap gap-2">
-            {r.aiDrafted && <AIMark label="Drafted by AI, edited by advisor" />}
-            {r.acked && <Pill tone="ok">Acknowledged</Pill>}
+            {r.aiDrafted && <AIMark label="AI draft, checked by salesperson" />}
+            {r.acked && <Pill tone="ok">Seen</Pill>}
           </div>
           <KV
             cols={3}
             items={[
-              { k: "Dialled", v: r.dialled },
-              { k: "Connected", v: `${r.connected} (${Math.round((r.connected / Math.max(1, r.dialled)) * 100)}%)` },
-              { k: "Talk time", v: fmtTalk(r.talk) },
-              { k: "Consults booked", v: r.consults },
-              { k: "Proposals", v: r.proposals },
-              { k: "Closes", v: r.closes },
+              { k: "Calls made", v: r.dialled },
+              { k: "Answered", v: `${r.connected} (${Math.round((r.connected / Math.max(1, r.dialled)) * 100)}%)` },
+              { k: "Time on calls", v: fmtTalk(r.talk) },
+              { k: "Meetings booked", v: r.consults },
+              { k: "Proposals sent", v: r.proposals },
+              { k: "Sales closed", v: r.closes },
               { k: "Revenue", v: r.revenue ? rupees(r.revenue) : "-" },
               { k: "Daily target", v: target ? rupees(target) : "-" },
-              { k: "vs target", v: target ? `${Math.round((r.revenue / target) * 100)}%` : "-" },
+              { k: "Target reached", v: target ? `${Math.round((r.revenue / target) * 100)}%` : "-" },
             ]}
           />
           <div>
-            <SectionLabel>Top objection</SectionLabel>
+            <SectionLabel>Main concern heard</SectionLabel>
             <p className="text-[13.5px]">{r.objection}</p>
           </div>
           <div>
@@ -528,26 +543,26 @@ function ReportSheet({ report, reports, onClose, onAck }: { report: Report | nul
             <p className="rounded-xl bg-d-sunk px-3 py-2.5 text-[13.5px] leading-relaxed">{r.notes}</p>
           </div>
           <div>
-            <SectionLabel>Last {DATES.length} report days</SectionLabel>
+            <SectionLabel>Last {DATES.length} working days</SectionLabel>
             <div className="grid grid-cols-3 gap-3">
               {[
-                { k: "Dials", d: series((x) => x.dialled) },
-                { k: "Connect %", d: series((x) => Math.round((x.connected / Math.max(1, x.dialled)) * 100)) },
+                { k: "Calls", d: series((x) => x.dialled) },
+                { k: "% answered", d: series((x) => Math.round((x.connected / Math.max(1, x.dialled)) * 100)) },
                 { k: "Revenue", d: series((x) => x.revenue) },
               ].map((s) => (
                 <div key={s.k} className="rounded-xl border border-d-line p-2.5">
-                  <p className="text-[11px] text-d-mute">{s.k}</p>
+                  <p className="text-[12px] text-d-mute">{s.k}</p>
                   <Sparkline data={s.d} height={34} className="mt-1" />
                 </div>
               ))}
             </div>
           </div>
-          <AgentNote title="Coaching note" action={<Btn size="sm" variant="ghost" onClick={() => hq.openAsk(`Coach ${p?.first} on their ${r.date} calls: what should change tomorrow?`)}>Ask HQ</Btn>}>
+          <AgentNote title="AI coaching tip" action={<Btn size="sm" variant="ghost" onClick={() => hq.openAsk(`Coach ${p?.first} on their ${r.date} calls: what should change tomorrow?`)}>Ask AI</Btn>}>
             {r.connected / Math.max(1, r.dialled) < 0.33
-              ? `${p?.first}'s connect rate is low. Move the calling block to 11 AM–1 PM, when owners pick up 30% more, and send a WhatsApp voice note before each dial.`
+              ? `Not many of ${p?.first}'s calls are being answered. Call between 11 AM and 1 PM, when owners pick up 30% more, and send a WhatsApp voice note before each call.`
               : r.consults > 0 && r.proposals / r.consults < 0.35
-                ? `${p?.first} books consults but few become proposals. Open with the prospect's industry desk in the first 5 minutes; it lifted Sneha's proposal rate to 52%.`
-                : `Strong day. ${r.objection} came up again; the 3-line rebuttal from Rohan's drill is in the Resource Library.`}
+                ? `${p?.first} books meetings but few turn into proposals. Show the customer's industry dashboard in the first 5 minutes; it lifted Sneha's rate to 52%.`
+                : `Strong day. "${r.objection}" came up again; the 3-line reply from Rohan's practice session is in the Library.`}
           </AgentNote>
         </div>
       )}
@@ -575,7 +590,7 @@ function draftFor(advisor: string, leads: Lead[], date: string): Omit<Report, "i
     closes: Math.min(2, won.length),
     revenue: sumBy(won.slice(0, 2), (l) => l.value),
     objection,
-    notes: `${connected.length} connects logged in the CRM. ${own.filter((l) => l.tags.includes("Hot")).length} hot leads in my book; ${own.filter((l) => l.followUpIn < 0).length} follow-ups overdue, clearing them first tomorrow. ${calls[0]?.note ?? ""}`.trim(),
+    notes: `${connected.length} answered calls logged. ${own.filter((l) => l.tags.includes("Hot")).length} hot leads on my list; ${own.filter((l) => l.followUpIn < 0).length} follow-ups late, clearing them first tomorrow. ${calls[0]?.note ?? ""}`.trim(),
     aiDrafted: true,
   };
 }
@@ -605,34 +620,34 @@ function SubmitModal({ open, onOpenChange, date, missing, onSubmit }: { open: bo
   const calls = hq.leads.filter((l) => l.owner === advisor).reduce((a, l) => a + l.calls.length, 0);
 
   return (
-    <Modal open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setForm(null); }} title={mine ? "Submit my day report" : "File a day report"} sub={`${date} · due 8:00 PM IST`} width={640}>
+    <Modal open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setForm(null); }} title={mine ? "Send my sales report" : "Fill in a sales report"} sub={`${date} · due by 8 PM`} width={640}>
       <div className="space-y-4">
         {!mine && (
-          <Field label="Filing for">
+          <Field label="Report for">
             <select value={advisor} onChange={(e) => { setPickedAdvisor(e.target.value); setForm(null); }} className={inputClass}>
               {salesTeam.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}{missing.includes(p.id) ? " (missing)" : ""}</option>
+                <option key={p.id} value={p.id}>{p.name}{missing.includes(p.id) ? " (not sent yet)" : ""}</option>
               ))}
             </select>
           </Field>
         )}
         {!draft ? (
           <div className="rounded-[14px] border border-dashed border-[color-mix(in_oklab,var(--d-gold)_45%,var(--d-line))] p-5 text-center">
-            <p className="text-[13.5px]">The agent reads {personById[advisor]?.first}&apos;s {calls} CRM call logs and today&apos;s Exotel dialer data, then drafts the report.</p>
-            <Btn className="mt-3" variant="solid" icon={Sparkles} onClick={generate} disabled={drafting}>{drafting ? "Drafting from call logs…" : "Draft with AI"}</Btn>
+            <p className="text-[13.5px]">AI reads {personById[advisor]?.first}&apos;s {calls} logged calls and today&apos;s phone records, then fills in the report for you.</p>
+            <Btn className="mt-3" variant="solid" icon={Sparkles} onClick={generate} disabled={drafting}>{drafting ? "Filling in from calls…" : "Fill in with AI"}</Btn>
           </div>
         ) : (
           <>
-            <p className="flex items-center gap-2 text-[12.5px] text-d-mute"><AIMark label="Prefilled" /> From {calls} CRM call logs. Edit anything before submitting.</p>
+            <p className="flex items-center gap-2 text-[12.5px] text-d-mute"><AIMark label="Filled in by AI" /> From {calls} logged calls. Change anything before you send.</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {(
                 [
-                  ["dialled", "Dialled"],
-                  ["connected", "Connected"],
-                  ["talk", "Talk mins"],
-                  ["consults", "Consults"],
+                  ["dialled", "Calls made"],
+                  ["connected", "Answered"],
+                  ["talk", "Minutes on calls"],
+                  ["consults", "Meetings"],
                   ["proposals", "Proposals"],
-                  ["closes", "Closes"],
+                  ["closes", "Sales"],
                   ["revenue", "Revenue ₹"],
                 ] as const
               ).map(([k, label]) => (
@@ -641,7 +656,7 @@ function SubmitModal({ open, onOpenChange, date, missing, onSubmit }: { open: bo
                 </Field>
               ))}
             </div>
-            <Field label="Top objection">
+            <Field label="Main concern heard">
               <select value={draft.objection} onChange={(e) => setField("objection", e.target.value)} className={inputClass}>
                 {[...new Set([draft.objection, ...OBJECTIONS])].map((o) => <option key={o}>{o}</option>)}
               </select>
@@ -650,7 +665,7 @@ function SubmitModal({ open, onOpenChange, date, missing, onSubmit }: { open: bo
               <textarea value={draft.notes} onChange={(e) => setField("notes", e.target.value)} rows={3} className={`${inputClass} h-auto! py-2 leading-relaxed`} />
             </Field>
             <div className="flex justify-between gap-2">
-              <Btn variant="ghost" icon={Sparkles} onClick={generate}>Redraft</Btn>
+              <Btn variant="ghost" icon={Sparkles} onClick={generate}>Fill in again</Btn>
               <span className="flex gap-2">
                 <Btn onClick={() => { onOpenChange(false); setForm(null); }}>Cancel</Btn>
                 <Btn
@@ -660,10 +675,10 @@ function SubmitModal({ open, onOpenChange, date, missing, onSubmit }: { open: bo
                     onSubmit({ ...draft, id: `R-${date.replace(" ", "")}-${advisor}`, submittedAt: "8:53 PM" });
                     onOpenChange(false);
                     setForm(null);
-                    toast.success("Report submitted", { description: `${personById[advisor]?.first} · ${date}` });
+                    toast.success("Report sent", { description: `${personById[advisor]?.first} · ${date}` });
                   }}
                 >
-                  Submit report
+                  Send report
                 </Btn>
               </span>
             </div>

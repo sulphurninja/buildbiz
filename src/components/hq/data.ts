@@ -26,7 +26,7 @@ export const team: Person[] = [
   { id: "sneha", name: "Sneha Iyer", first: "Sneha", initials: "SI", role: "sales", title: "Senior Closer", color: "#2f5d8a", online: true, target: 1600000 },
   { id: "arjun", name: "Arjun Mehta", first: "Arjun", initials: "AR", role: "sales", title: "Business Advisor", color: "#3f6b4a", online: true, target: 1200000 },
   { id: "kavya", name: "Kavya Nair", first: "Kavya", initials: "KN", role: "sales", title: "Business Advisor", color: "#a4532c", online: false, target: 1200000 },
-  { id: "imran", name: "Imran Sheikh", first: "Imran", initials: "IS", role: "sales", title: "Lead Qualifier (SDR)", color: "#5b4a8a", online: true, target: 800000 },
+  { id: "imran", name: "Imran Sheikh", first: "Imran", initials: "IS", role: "sales", title: "Lead Screener", color: "#5b4a8a", online: true, target: 800000 },
   { id: "neha", name: "Neha Gupta", first: "Neha", initials: "NG", role: "delivery", title: "Head of Delivery", color: "#1f6b5a", online: true, target: 6 },
   { id: "vikram", name: "Vikram Rao", first: "Vikram", initials: "VR", role: "delivery", title: "Solutions Architect", color: "#c4472f", online: true, target: 4 },
   { id: "priya", name: "Priya Shah", first: "Priya", initials: "PS", role: "delivery", title: "Student Success Coach", color: "#8a2f52", online: false, target: 40 },
@@ -155,29 +155,29 @@ export const clientBuilds: ClientBuild[] = [
 ];
 
 const taskSeeds: [string, string, Task["area"], Task["priority"]][] = [
-  ["Call back 9 hot leads from Tuesday's workshop", "rohan", "Sales", "P0"],
+  ["Call back the 9 best leads from Tuesday's workshop", "rohan", "Sales", "P0"],
   ["Send Accelerator EMI plan to Harish Patel", "sneha", "Sales", "P1"],
   ["Prepare demo of distributor desk for Balaji call", "arjun", "Sales", "P1"],
-  ["Qualify 34 new Meta leads before 1 PM", "imran", "Sales", "P0"],
-  ["UAT sign-off with Balaji Distributors", "neha", "Delivery", "P0"],
-  ["Fix Swiggy sync on Spice Route build", "vikram", "Delivery", "P0"],
-  ["Blueprint workshop with Precision Auto Parts", "neha", "Delivery", "P1"],
+  ["Screen 34 new Facebook/Instagram leads before 1 PM", "imran", "Sales", "P0"],
+  ["Get Balaji Distributors to approve testing", "neha", "Delivery", "P0"],
+  ["Fix the Swiggy connection on the Spice Route project", "vikram", "Delivery", "P0"],
+  ["Planning session with Precision Auto Parts", "neha", "Delivery", "P1"],
   ["Share Batch 14 recordings and blueprint pack", "priya", "Delivery", "P1"],
-  ["Nudge 18 at-risk students who missed day 2", "priya", "Delivery", "P1"],
-  ["Scale winning ad set (Reels, owners 35-55) by 20%", "meera", "Marketing", "P1"],
-  ["New creative: 'Your business runs without you'", "meera", "Marketing", "P2"],
+  ["Check in with 18 students who missed day 2", "priya", "Delivery", "P1"],
+  ["Raise budget 20% on the best ad (Reels, owners 35–55)", "meera", "Marketing", "P1"],
+  ["New ad: 'Your business runs without you'", "meera", "Marketing", "P2"],
   ["Book Zoom webinar licence for November batch", "aditya", "Ops", "P2"],
-  ["Reconcile Razorpay settlements for October", "sahil", "Finance", "P1"],
+  ["Match October Razorpay payouts with the bank", "sahil", "Finance", "P1"],
   ["GST filing for September", "sahil", "Finance", "P0"],
   ["Weekly leadership review deck", "amit", "Ops", "P1"],
   ["Record new module for Agent Factory", "amit", "Delivery", "P2"],
   ["Update sales script with new objection handling", "rohan", "Sales", "P2"],
   ["Collect testimonials from Batch 12 graduates", "priya", "Marketing", "P2"],
-  ["Hire 2 business advisors: shortlist", "aditya", "Ops", "P1"],
-  ["Proposal for Shubh Jewellers done-for-you build", "rohan", "Sales", "P1"],
-  ["Renew Interakt WhatsApp API plan", "aditya", "Ops", "P3"],
-  ["Case study: Care Dental chair-map results", "meera", "Marketing", "P2"],
-  ["Payment follow-up: Skyline Realty milestone 2", "sahil", "Finance", "P1"],
+  ["Shortlist candidates for 2 business advisor roles", "aditya", "Ops", "P1"],
+  ["Send Shubh Jewellers a proposal for a done-for-you build", "rohan", "Sales", "P1"],
+  ["Renew the Interakt WhatsApp plan", "aditya", "Ops", "P3"],
+  ["Write up Care Dental's results as a case study", "meera", "Marketing", "P2"],
+  ["Chase Skyline Realty's second payment", "sahil", "Finance", "P1"],
   ["Workshop slide refresh for Batch 15", "amit", "Marketing", "P2"],
 ];
 const statuses: Task["status"][] = ["Todo", "Todo", "In progress", "In progress", "Review", "Done"];
@@ -191,36 +191,36 @@ export const tasks: Task[] = taskSeeds.map(([title, owner, area, priority], i) =
     priority,
     status: pick(statuses, i, 62),
     dueIn,
-    due: dueIn === 0 ? "Today" : dueIn === 1 ? "Tomorrow" : dueIn < 0 ? `${-dueIn}d overdue` : `in ${dueIn}d`,
+    due: dueIn === 0 ? "Today" : dueIn === 1 ? "Tomorrow" : dueIn === -1 ? "1 day late" : dueIn < 0 ? `${-dueIn} days late` : `In ${dueIn} days`,
     aiDrafted: hash(i, 63) > 0.7,
-    subtasks: hash(i, 64) > 0.5 ? [{ title: "Draft", done: true }, { title: "Review with lead", done: hash(i, 65) > 0.5 }, { title: "Ship", done: false }] : undefined,
+    subtasks: hash(i, 64) > 0.5 ? [{ title: "First draft", done: true }, { title: "Check with manager", done: hash(i, 65) > 0.5 }, { title: "Finish and send", done: false }] : undefined,
   };
 });
 
 export const announcements: Announcement[] = [
   { id: "A-1", title: "Batch 14 crossed 1,240 registrations", body: "Biggest workshop yet. Day 2 starts 9 PM tonight. Sales: every attendee who stays past the Q&A gets a call within 24 hours. Delivery: blueprint pack goes out at 11:30 PM.", by: "amit", at: "Today, 9:05 AM", pinned: true, audience: "Everyone", reactions: { "🔥": 9, "👏": 6 }, acks: ["rohan", "neha", "sneha", "meera", "aditya"] },
-  { id: "A-2", title: "New close-rate target: 18% on qualified calls", body: "We closed 14.2% last month. With the new demo flow (show their industry desk live in the first 5 minutes) we should hit 18%. Rohan is running a 30-minute drill at 11.", by: "rohan", at: "Today, 8:40 AM", audience: "Sales", reactions: { "💪": 4 }, acks: ["sneha", "arjun"] },
-  { id: "A-3", title: "Balaji Distributors goes live Friday", body: "UAT is 84% done. Vikram and Neha own the cut-over. Please don't book Vikram for anything Thursday.", by: "neha", at: "Yesterday, 6:15 PM", audience: "Delivery", reactions: { "🚀": 5 }, acks: ["vikram", "priya"] },
-  { id: "A-4", title: "Diwali leave calendar is open", body: "Mark your leave by 25 Oct. We run a skeleton crew 1–3 Nov; the agents cover first-line follow-ups.", by: "aditya", at: "Mon, 11:00 AM", audience: "Everyone", reactions: { "🪔": 11 }, acks: ["amit", "rohan", "sneha", "arjun", "kavya", "imran", "neha", "vikram", "priya", "meera", "sahil"] },
-  { id: "A-5", title: "Ads: CPL down to ₹38 on the owner-story creative", body: "The 'I can't take a holiday' video is our best ad ever. Scaling budget to ₹45k/day from tomorrow.", by: "meera", at: "Mon, 4:30 PM", audience: "Everyone", reactions: { "📈": 7 }, acks: ["amit", "rohan"] },
+  { id: "A-2", title: "New goal: close 18 of every 100 good-fit calls", body: "Last month we closed 14 of every 100. With the new demo (show their industry dashboard live in the first 5 minutes) we can reach 18. Rohan is running a 30-minute practice session at 11.", by: "rohan", at: "Today, 8:40 AM", audience: "Sales", reactions: { "💪": 4 }, acks: ["sneha", "arjun"] },
+  { id: "A-3", title: "Balaji Distributors goes live Friday", body: "Client testing is 84% done. Vikram and Neha are handling the switch-over. Please don't book Vikram for anything on Thursday.", by: "neha", at: "Yesterday, 6:15 PM", audience: "Delivery", reactions: { "🚀": 5 }, acks: ["vikram", "priya"] },
+  { id: "A-4", title: "Diwali leave calendar is open", body: "Mark your leave by 25 Oct. A small team works 1–3 Nov, and the AI assistants handle first replies to leads.", by: "aditya", at: "Mon, 11:00 AM", audience: "Everyone", reactions: { "🪔": 11 }, acks: ["amit", "rohan", "sneha", "arjun", "kavya", "imran", "neha", "vikram", "priya", "meera", "sahil"] },
+  { id: "A-5", title: "Ads: each lead now costs just ₹38", body: "The 'I can't take a holiday' video is our best ad ever. We're raising its budget to ₹45k a day from tomorrow.", by: "meera", at: "Mon, 4:30 PM", audience: "Everyone", reactions: { "📈": 7 }, acks: ["amit", "rohan"] },
 ];
 
 const hottest = [...leads].filter((l) => l.stage !== "Won" && l.stage !== "Lost").sort((a, b) => b.score - a.score)[0];
 
 export const notifications: Notification[] = [
-  { id: "N-1", kind: "lead", title: `Hot lead: ${hottest.name} (score ${hottest.score})`, body: `${hottest.company}, ${hottest.city} · ${hottest.revenue} · ${hottest.attendedWorkshop ? "attended the workshop" : "came in from " + hottest.source}. Interested in ${programById[hottest.interest].short}.`, at: "2 min ago", read: false, href: `/hq/crm?lead=${hottest.id}` },
+  { id: "N-1", kind: "lead", title: `Great lead: ${hottest.name} (AI rating ${hottest.score}/100)`, body: `${hottest.company}, ${hottest.city} · ${hottest.revenue} · ${hottest.attendedWorkshop ? "attended the workshop" : "came in from " + hottest.source}. Interested in ${programById[hottest.interest].short}.`, at: "2 min ago", read: false, href: `/hq/crm?lead=${hottest.id}` },
   { id: "N-2", kind: "payment", title: "₹74,999 received", body: "Sunita Bansal, AI Automation Accelerator, paid in full via Razorpay.", at: "14 min ago", read: false, href: "/hq/revenue" },
-  { id: "N-3", kind: "agent", title: "Follow-up agent sent 62 WhatsApp nudges", body: "To workshop attendees who left before the Q&A. 11 replied so far.", at: "22 min ago", read: false, href: "/hq/agents" },
-  { id: "N-4", kind: "task", title: "Overdue: GST filing for September", body: "Assigned to Sahil, due 2 days ago.", at: "1 h ago", read: false, href: "/hq/tasks" },
-  { id: "N-5", kind: "student", title: "18 students at risk in Batch 13", body: "Attendance under 45%. Priya has a nudge sequence ready.", at: "1 h ago", read: true, href: "/hq/students" },
+  { id: "N-3", kind: "agent", title: "AI sent 62 WhatsApp follow-ups", body: "To workshop attendees who left before the Q&A. 11 have replied.", at: "22 min ago", read: false, href: "/hq/agents" },
+  { id: "N-4", kind: "task", title: "Late: GST filing for September", body: "Sahil's task, due 2 days ago.", at: "1 h ago", read: false, href: "/hq/tasks" },
+  { id: "N-5", kind: "student", title: "18 students in Batch 13 are falling behind", body: "They've attended less than 45% of sessions. Priya has check-in messages ready.", at: "1 h ago", read: true, href: "/hq/students" },
   { id: "N-6", kind: "announcement", title: "Amit posted: Batch 14 crossed 1,240 registrations", body: "Pinned for everyone.", at: "3 h ago", read: true, href: "/hq/announcements" },
-  { id: "N-7", kind: "system", title: "Zoom webinar seats at 92%", body: "Upgrade to the 3,000 seat licence before Batch 15.", at: "Yesterday", read: true, href: "/hq/tasks" },
-  { id: "N-8", kind: "lead", title: "34 new leads from Meta overnight", body: "Imran's qualifier queue. 9 auto-scored above 80.", at: "Yesterday", read: true, href: "/hq/qualifier" },
+  { id: "N-7", kind: "system", title: "Zoom is 92% full", body: "Upgrade to the 3,000-seat plan before Batch 15.", at: "Yesterday", read: true, href: "/hq/tasks" },
+  { id: "N-8", kind: "lead", title: "34 new leads from Facebook/Instagram overnight", body: "Waiting in New Leads for Imran. AI rated 9 of them above 80.", at: "Yesterday", read: true, href: "/hq/qualifier" },
 ];
 
 /**
  * Company-wide October numbers. Every module that shows month totals reads these,
- * so the Revenue Center, My Today and the copilot always agree.
+ * so Revenue, Home and Ask AI always agree.
  */
 export const october = { day: 20, days: 31, booked: 4130000, collected: 3640000, outstanding: 1710000, forecast: 5480000, target: 6000000 };
 

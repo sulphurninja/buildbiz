@@ -86,9 +86,21 @@ const TYPES: { id: RType; icon: LucideIcon }[] = [
   { id: "Ad creative", icon: Megaphone },
   { id: "Blueprint", icon: ScrollText },
 ];
+/** What people see for each type. Data keeps its short ids. */
+const TYPE_LABEL: Record<RType, string> = {
+  "Call script": "Call script",
+  "Objection handling": "Handling doubts",
+  SOP: "How-to guide",
+  "Onboarding deck": "Training deck",
+  "Workshop recording": "Workshop recording",
+  "Proposal template": "Proposal template",
+  "Case study": "Client story",
+  "Ad creative": "Ad",
+  Blueprint: "Plans and worksheets",
+};
 const typeIcon = Object.fromEntries(TYPES.map((t) => [t.id, t.icon])) as Record<RType, LucideIcon>;
 const TEAMS: Team[] = ["Sales", "Delivery", "Marketing", "Ops", "Founder"];
-const COLLECTIONS = ["Closer's kit", "New-hire week 1", "Batch 15 launch", "Delivery playbook", "Founder's picks"];
+const COLLECTIONS = ["Closer's kit", "New-hire week 1", "Batch 15 launch", "Delivery guides", "Founder's picks"];
 
 const R: Resource[] = [
   {
@@ -110,7 +122,7 @@ A: What we showed in the workshop is exactly what we build. Let me show you a li
 ## Close for the next step
 A: The Accelerator is ₹74,999 or three EMIs of ₹26,000. Seats for Batch 15 close Friday. Shall I block one and send the payment link on WhatsApp?
 - If not ready: book a 30-minute diagnosis with Sneha, same week
-- Log outcome in the Calling CRM before the next dial`,
+- Log the outcome in Call List before the next dial`,
   },
   {
     id: "R-02", title: "Discovery call: Business OS diagnosis", type: "Call script", team: "Sales", owner: "sneha", updated: "15 Oct 2026", age: 5, uses: 238, version: 4, collections: ["Closer's kit"],
@@ -218,7 +230,7 @@ A: What on this screen doesn't match how you work? Let's note it; that's what we
 A: At the end of the Accelerator you have a working command center for your business, not a certificate.`,
   },
   {
-    id: "R-12", title: "SOP: Workshop day run-of-show", type: "SOP", team: "Ops", owner: "aditya", updated: "16 Oct 2026", age: 4, uses: 64, version: 11, pinned: true, collections: ["Batch 15 launch", "New-hire week 1"],
+    id: "R-12", title: "How-to: Workshop day plan, minute by minute", type: "SOP", team: "Ops", owner: "aditya", updated: "16 Oct 2026", age: 4, uses: 64, version: 11, pinned: true, collections: ["Batch 15 launch", "New-hire week 1"],
     summary: "Minute-by-minute for both workshop days: Zoom, moderators, polls, offers and the post-session calling sprint.",
     body: `## T-24 hours
 - Zoom webinar practice session on; panelists Amit, Neha, Priya
@@ -228,7 +240,7 @@ A: At the end of the Accelerator you have a working command center for your busi
 - Imran and Kavya on Q&A, Priya on chat in Hindi
 ## 7:00 PM start
 - 7:05 poll 1: revenue band
-- 8:10 poll 2: biggest bottleneck (feeds the Lead Qualifier)
+- 8:10 poll 2: biggest bottleneck (feeds the Lead Scorer)
 - 9:15 offer, payment links pinned in chat
 ## After 9:45 PM
 - Recording auto-uploads to portal by 11:30 PM
@@ -236,11 +248,11 @@ A: At the end of the Accelerator you have a working command center for your busi
 - Blueprint pack goes out at 11:30 PM`,
   },
   {
-    id: "R-13", title: "SOP: Student onboarding in 24 hours", type: "SOP", team: "Delivery", owner: "priya", updated: "18 Oct 2026", age: 2, uses: 88, version: 6, pinned: true, collections: ["Delivery playbook", "New-hire week 1"],
+    id: "R-13", title: "How-to: Get a new student set up in 24 hours", type: "SOP", team: "Delivery", owner: "priya", updated: "18 Oct 2026", age: 2, uses: 88, version: 6, pinned: true, collections: ["Delivery guides", "New-hire week 1"],
     summary: "From Razorpay 'paid' to a student who can join the next live session: five access items, one welcome call.",
     body: `## Within 1 hour of payment
-- Onboarding agent sends portal invite, Zoom link, Circle invite and cohort WhatsApp group
-- Check Access Readiness: all five items green
+- Onboarding AI assistant sends portal invite, Zoom link, Circle invite and cohort WhatsApp group
+- Check Student Setup: all five items green
 ## Within 24 hours
 - Priya's 15-minute welcome call: goals, best session time, preferred language
 - Blueprint pack (48 pages) by email and WhatsApp
@@ -250,10 +262,10 @@ A: At the end of the Accelerator you have a working command center for your busi
 - Log every correction on the student profile`,
   },
   {
-    id: "R-14", title: "SOP: Refunds and failed EMIs", type: "SOP", team: "Ops", owner: "sahil", updated: "11 Oct 2026", age: 9, uses: 41, version: 4, collections: [],
+    id: "R-14", title: "How-to: Refunds and failed EMIs", type: "SOP", team: "Ops", owner: "sahil", updated: "11 Oct 2026", age: 9, uses: 41, version: 4, collections: [],
     summary: "7-day refund window, failed auto-debit handling and when to pause access.",
     body: `## Failed auto-debit
-- Day 0: collections agent sends a Razorpay UPI link on WhatsApp
+- Day 0: payment AI assistant sends a Razorpay UPI link on WhatsApp
 - Day 3: Sahil calls
 - Day 10: access paused, coach informed
 ## Refunds
@@ -261,7 +273,7 @@ A: At the end of the Accelerator you have a working command center for your busi
 - Founder approval above ₹50,000`,
   },
   {
-    id: "R-15", title: "SOP: Client build kickoff", type: "SOP", team: "Delivery", owner: "neha", updated: "13 Oct 2026", age: 7, uses: 23, version: 3, collections: ["Delivery playbook"],
+    id: "R-15", title: "How-to: Start a client project", type: "SOP", team: "Delivery", owner: "neha", updated: "13 Oct 2026", age: 7, uses: 23, version: 3, collections: ["Delivery guides"],
     summary: "Kickoff checklist for done-for-you builds: contacts, data access, demo desk baseline and milestone 1 invoice.",
     body: `## Before the kickoff call
 - Milestone 1 (30%) invoice paid
@@ -274,8 +286,8 @@ A: At the end of the Accelerator you have a working command center for your busi
 - Discovery summary sent within 48 hours`,
   },
   {
-    id: "R-16", title: "SOP: UAT and go-live cut-over", type: "SOP", team: "Delivery", owner: "vikram", updated: "17 Oct 2026", age: 3, uses: 19, version: 5, collections: ["Delivery playbook"],
-    summary: "Test cases, client sign-off, data freeze and the go-live morning, as run on Care Dental and Balaji.",
+    id: "R-16", title: "How-to: Client testing and launch day", type: "SOP", team: "Delivery", owner: "vikram", updated: "17 Oct 2026", age: 3, uses: 19, version: 5, collections: ["Delivery guides"],
+    summary: "Test cases, client sign-off, data freeze and launch morning, as run on Care Dental and Balaji.",
     body: `## UAT week
 - Every module gets 3–6 test cases, client signs each one
 - Train the client's staff in their language; record it
@@ -288,17 +300,17 @@ A: At the end of the Accelerator you have a working command center for your busi
 - Hypercare for 30 days`,
   },
   {
-    id: "R-17", title: "SOP: Lead qualification and routing", type: "SOP", team: "Sales", owner: "imran", updated: "19 Oct 2026", age: 1, uses: 72, version: 8, collections: ["New-hire week 1"],
-    summary: "How the Lead Qualifier scores leads and who gets what. Above 80 goes to a closer within 2 hours.",
+    id: "R-17", title: "How-to: Score new leads and pass them on", type: "SOP", team: "Sales", owner: "imran", updated: "19 Oct 2026", age: 1, uses: 72, version: 8, collections: ["New-hire week 1"],
+    summary: "How the Lead Scorer AI assistant scores leads and who gets what. Above 80 goes to a closer within 2 hours.",
     body: `- Score above 80: Rohan or Sneha within 2 hours
 - 60–80: Arjun or Kavya same day
 - Under 60: nurture sequence, Imran reviews weekly
 - Workshop attendance adds 15 points, decision maker adds 10`,
   },
   {
-    id: "R-18", title: "SOP: Daily report by 7 PM", type: "SOP", team: "Ops", owner: "aditya", updated: "1 Oct 2026", age: 19, uses: 310, version: 2, collections: ["New-hire week 1"],
+    id: "R-18", title: "How-to: Daily report by 7 PM", type: "SOP", team: "Ops", owner: "aditya", updated: "1 Oct 2026", age: 19, uses: 310, version: 2, collections: ["New-hire week 1"],
     summary: "What goes into the daily report, the AI draft, and the 7 PM IST cut-off.",
-    body: `- Open Daily Reporting; the AI drafts it from your calls, tasks and messages
+    body: `- Open Daily Report; the AI drafts it from your calls, tasks and messages
 - Edit the numbers, add one blocker and one win
 - Submit by 7 PM IST; Amit reads them at 9 PM`,
   },
@@ -313,7 +325,7 @@ A: At the end of the Accelerator you have a working command center for your busi
 # 6 What a good call sounds like (recording)`,
   },
   {
-    id: "R-20", title: "Delivery team handbook", type: "Onboarding deck", team: "Delivery", owner: "neha", updated: "28 Sep 2026", age: 22, uses: 18, version: 2, collections: ["Delivery playbook"], meta: "31 slides",
+    id: "R-20", title: "Delivery team handbook", type: "Onboarding deck", team: "Delivery", owner: "neha", updated: "28 Sep 2026", age: 22, uses: 18, version: 2, collections: ["Delivery guides"], meta: "31 slides",
     summary: "How we build client command centers: stages, hours, roles and the quality bar.",
     body: `# 1 Discovery → Blueprint → Build → UAT → Go-live → Live
 # 2 Weekly hours per stage
@@ -350,7 +362,7 @@ A: At the end of the Accelerator you have a working command center for your busi
   },
   {
     id: "R-24", title: "Batch 14 · Day 2 recording", type: "Workshop recording", team: "Founder", owner: "amit", updated: "14 Oct 2026", age: 6, uses: 1402, version: 1, collections: ["Batch 15 launch"], meta: "2h 58m",
-    summary: "Day 2: delegation, AI agents, the offer. 61% stayed to the offer at 02:15.",
+    summary: "Day 2: delegation, AI assistants, the offer. 61% stayed to the offer at 02:15.",
     body: `[00:00] Recap of the holiday test answers
 [00:25] Delegation map, live
 [01:10] AI agents that follow up for you
@@ -419,7 +431,7 @@ A: At the end of the Accelerator you have a working command center for your busi
     body: `- Half-day: ₹1.2 L · full day: ₹2 L, plus travel outside Mumbai`,
   },
   {
-    id: "R-32", title: "Change request estimate", type: "Proposal template", team: "Delivery", owner: "vikram", updated: "12 Oct 2026", age: 8, uses: 29, version: 2, collections: ["Delivery playbook"], meta: "Sheet",
+    id: "R-32", title: "Change request estimate", type: "Proposal template", team: "Delivery", owner: "vikram", updated: "12 Oct 2026", age: 8, uses: 29, version: 2, collections: ["Delivery guides"], meta: "Sheet",
     summary: "Hours × ₹2,000 standard rate, approval line for the client.",
     body: `- Describe the change in the client's words
 - Hours estimate (AI suggests from past CRs)
@@ -428,7 +440,7 @@ A: At the end of the Accelerator you have a working command center for your busi
   },
   {
     id: "R-33", title: "Care Dental: 41 patients back in 11 days", type: "Case study", team: "Marketing", owner: "meera", updated: "19 Oct 2026", age: 1, uses: 66, version: 2, collections: ["Closer's kit", "Founder's picks"],
-    summary: "Recall reminders on the live chair map brought back ₹3.1 L of treatments within two weeks of go-live.",
+    summary: "Recall reminders on the live chair map brought back ₹3.1 L of treatments within two weeks of launch.",
     body: `## Problem
 Dr. Swati Kulkarni's Pune clinic lost track of recalls; the front desk used a paper register.
 ## What we built
@@ -473,7 +485,7 @@ Sunita approved every purchase and every leave. 14-hour days, no holiday in 3 ye
 - Projected ₹6.2 L/yr saved on expired stock returns`,
   },
   {
-    id: "R-38", title: "'I can't take a holiday' owner video", type: "Ad creative", team: "Marketing", owner: "meera", updated: "13 Oct 2026", age: 7, uses: 24, version: 3, pinned: true, collections: ["Batch 15 launch"], meta: "Reel 9:16 · CPL ₹38 · CTR 2.9%",
+    id: "R-38", title: "'I can't take a holiday' owner video", type: "Ad creative", team: "Marketing", owner: "meera", updated: "13 Oct 2026", age: 7, uses: 24, version: 3, pinned: true, collections: ["Batch 15 launch"], meta: "Reel 9:16 · ₹38 a lead · 2.9% click rate",
     summary: "Best ad we've run. Owners 35–55, Tier 1 and 2. Scaling to ₹45k/day.",
     body: `## Hook (0–3s)
 "Teen saal se maine chhutti nahi li."
@@ -486,7 +498,7 @@ Owner walks through his empty factory on a Sunday; phone keeps buzzing.
 - Show-up rate 58%`,
   },
   {
-    id: "R-39", title: "Carousel: 5 signs your business depends on you", type: "Ad creative", team: "Marketing", owner: "meera", updated: "2 Oct 2026", age: 18, uses: 24, version: 2, collections: [], meta: "Carousel · CPL ₹61",
+    id: "R-39", title: "Carousel: 5 signs your business depends on you", type: "Ad creative", team: "Marketing", owner: "meera", updated: "2 Oct 2026", age: 18, uses: 24, version: 2, collections: [], meta: "Carousel · ₹61 a lead",
     summary: "Good saves, weaker registrations. Use for retargeting.",
     body: `- 1. Every approval comes to you
 - 2. Your phone is the CRM
@@ -495,7 +507,7 @@ Owner walks through his empty factory on a Sunday; phone keeps buzzing.
 - 5. You don't know today's cash`,
   },
   {
-    id: "R-40", title: "Reel: Surat textile owner testimonial", type: "Ad creative", team: "Marketing", owner: "meera", updated: "9 Oct 2026", age: 11, uses: 9, version: 1, collections: [], meta: "Reel · CPL ₹44",
+    id: "R-40", title: "Reel: Surat textile owner testimonial", type: "Ad creative", team: "Marketing", owner: "meera", updated: "9 Oct 2026", age: 11, uses: 9, version: 1, collections: [], meta: "Reel · ₹44 a lead",
     summary: "Gujarati with Hindi subtitles; strong in Surat and Ahmedabad.",
     body: `## Hook
 "Mara business ma have hu na hou toh pan kaam chale chhe."
@@ -503,7 +515,7 @@ Owner walks through his empty factory on a Sunday; phone keeps buzzing.
 - CPL ₹44 in Gujarat, ₹71 elsewhere`,
   },
   {
-    id: "R-41", title: "Static: ₹51 workshop, 2 days", type: "Ad creative", team: "Marketing", owner: "meera", updated: "29 Sep 2026", age: 21, uses: 11, version: 4, collections: ["Batch 15 launch"], meta: "1:1 static · CPL ₹52",
+    id: "R-41", title: "Static: ₹51 workshop, 2 days", type: "Ad creative", team: "Marketing", owner: "meera", updated: "29 Sep 2026", age: 21, uses: 11, version: 4, collections: ["Batch 15 launch"], meta: "1:1 image · ₹52 a lead",
     summary: "Evergreen static, cheap to run. Amit on stage, price and dates.",
     body: `- Headline: "Build a business that runs without you"
 - ₹51 · 2 evenings · 7 PM IST
@@ -520,14 +532,14 @@ Owner walks through his empty factory on a Sunday; phone keeps buzzing.
 - Your command center sketch`,
   },
   {
-    id: "R-43", title: "Distributor command center blueprint", type: "Blueprint", team: "Delivery", owner: "vikram", updated: "7 Oct 2026", age: 13, uses: 31, version: 3, collections: ["Delivery playbook"], meta: "Figma + doc",
+    id: "R-43", title: "Distributor command center blueprint", type: "Blueprint", team: "Delivery", owner: "vikram", updated: "7 Oct 2026", age: 13, uses: 31, version: 3, collections: ["Delivery guides"], meta: "Figma + doc",
     summary: "Baseline for FMCG and pharma distributor builds: beats, van stock, credit, schemes.",
     body: `- Screens: owner brief, beat route, van stock, collections, schemes
 - Integrations: Tally, Interakt WhatsApp, Busy
 - Agents: collections follow-up, stock reorder`,
   },
   {
-    id: "R-44", title: "Clinic command center blueprint", type: "Blueprint", team: "Delivery", owner: "vikram", updated: "25 Sep 2026", age: 25, uses: 14, version: 2, collections: ["Delivery playbook"], meta: "Figma + doc",
+    id: "R-44", title: "Clinic command center blueprint", type: "Blueprint", team: "Delivery", owner: "vikram", updated: "25 Sep 2026", age: 25, uses: 14, version: 2, collections: ["Delivery guides"], meta: "Figma + doc",
     summary: "From the Care Dental build: chair map, recalls, billing, lab work.",
     body: `- Screens: chair map, recall queue, billing, lab tracker
 - Agents: recall reminders, review requests`,
@@ -570,26 +582,26 @@ const CANNED: { match: RegExp; q: string; parts: Answer["parts"] }[] = [
     match: /onboard|after (someone|they) pay|paid|welcome/i,
     q: "What happens after a student pays?",
     parts: [
-      { text: "Within an hour the onboarding agent sends the portal invite, Zoom link, Circle invite and cohort WhatsApp group; all five items must be green in Access Readiness.", cite: "R-13" },
+      { text: "Within an hour the onboarding AI assistant sends the portal invite, Zoom link, Circle invite and cohort WhatsApp group; all five items must be green in Student Setup.", cite: "R-13" },
       { text: " Priya does a 15-minute welcome call within 24 hours and the first session opens with the welcome deck.", cite: "R-21" },
       { text: " Week 1 homework is the delegation map.", cite: "R-45" },
     ],
   },
   {
     match: /\b(ads?|creatives?|cpl|campaigns?)\b/i,
-    q: "Which ad creative has the lowest CPL?",
+    q: "Which ad gets us leads cheapest?",
     parts: [
-      { text: "The 'I can't take a holiday' owner reel: ₹38 CPL, 2.9% CTR, 10,780 registrations on ₹4.1 L in 14 days.", cite: "R-38" },
+      { text: "The 'I can't take a holiday' owner reel: ₹38 a lead, 2.9% click rate, 10,780 registrations on ₹4.1 L in 14 days.", cite: "R-38" },
       { text: " The Surat testimonial reel is next at ₹44 but only inside Gujarat.", cite: "R-40" },
       { text: " The ₹51 static is the cheapest evergreen at ₹52.", cite: "R-41" },
     ],
   },
   {
     match: /go-?live|cut-?over|uat|launch a client/i,
-    q: "How do we run a client go-live?",
+    q: "How do we launch a client's system?",
     parts: [
-      { text: "UAT week: 3–6 signed test cases per module and staff training in their language. T-1: data freeze at 6 PM and a written rollback plan. Go-live: 7 AM checks, 9 AM switch-on, owner brief must land at 8 AM on day one.", cite: "R-16" },
-      { text: " Every build starts from its industry desk baseline set at kickoff.", cite: "R-15" },
+      { text: "Client testing week: 3–6 signed test cases per module and staff training in their language. Day before: data freeze at 6 PM and a written plan to undo if needed. Launch day: 7 AM checks, 9 AM switch-on, owner summary must land at 8 AM on day one.", cite: "R-16" },
+      { text: " Every client project starts from its industry dashboard, picked at the first meeting.", cite: "R-15" },
     ],
   },
 ];
@@ -651,7 +663,7 @@ export default function ResourceLibrary() {
   const needle = q.trim().toLowerCase();
   const shown = lib
     .filter((r) => (type === "All" || r.type === type) && (team === "All" || r.team === team) && (!collection || (collection === "Pinned" ? r.pinned : r.collections.includes(collection))))
-    .filter((r) => !needle || `${r.title} ${r.summary} ${r.body} ${r.type} ${personById[r.owner]?.name}`.toLowerCase().includes(needle))
+    .filter((r) => !needle || `${r.title} ${r.summary} ${r.body} ${r.type} ${TYPE_LABEL[r.type]} ${personById[r.owner]?.name}`.toLowerCase().includes(needle))
     .sort((a, b) => (sort === "used" ? b.uses - a.uses : a.age - b.age));
   const open = lib.find((r) => r.id === openId) ?? null;
   const pinned = lib.filter((r) => r.pinned);
@@ -666,49 +678,33 @@ export default function ResourceLibrary() {
   return (
     <div>
       <PageHeader
-        kicker="Intelligence"
         icon={BookOpen}
-        title="Resource Library"
-        sub="Scripts, objection handling, SOPs, decks, workshop recordings, proposals, case studies, ad creatives and blueprints. Ask it a question and it answers from what we've written, with sources."
+        title="Library"
+        sub="Call scripts, how-to guides, decks and recordings. Ask a question and AI answers from our own material."
         actions={
           <>
-            <Btn icon={Share2} onClick={() => toast.success("Library link copied", { description: "Team members with HQ access can open it" })}>
-              Share
+            <Btn icon={Share2} onClick={() => toast.success("Library link copied", { description: "Anyone on the team with HQ access can open it" })}>
+              Copy link
             </Btn>
             <Btn variant="solid" icon={Upload} onClick={() => setUpload(true)}>
-              Upload
+              Upload file
             </Btn>
           </>
         }
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Metric label="Resources" value={lib.length} hint={`${TYPES.length} types · ${TEAMS.length} teams`} />
-        <Metric label="Opened this week" value="1,384" delta="+22%" hint="Batch 14 week" />
-        <Metric label="Most used" value={[...lib].sort((a, b) => b.uses - a.uses)[0].uses.toLocaleString("en-IN")} hint={[...lib].sort((a, b) => b.uses - a.uses)[0].title} />
-        <Metric label="Stale (60d+)" value={0} hint="Agent flags anything not updated in 60 days" />
+        <Metric label="Files" value={lib.length} hint={`${TYPES.length} kinds · ${TEAMS.length} teams`} />
+        <Metric label="Opened this week" value="1,384" delta="+22%" hint="Batch 14 workshop week" />
+        <Metric label="Most opened" value={[...lib].sort((a, b) => b.uses - a.uses)[0].uses.toLocaleString("en-IN")} hint={[...lib].sort((a, b) => b.uses - a.uses)[0].title} />
+        <Metric label="Out of date" value={0} hint="AI flags anything not updated in 60 days" />
       </div>
 
       <AskLibrary lib={lib} onOpen={setOpenId} />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
-        <aside className="space-y-5">
-          <Panel title="Pinned" icon={Pin} bodyClassName="p-3 pt-2">
-            <ul>
-              {pinned.map((r) => {
-                const Icon = typeIcon[r.type];
-                return (
-                  <li key={r.id}>
-                    <button type="button" onClick={() => setOpenId(r.id)} className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left text-[12.5px] hover:bg-d-sunk">
-                      <Icon className="h-3.5 w-3.5 shrink-0 text-d-mute" />
-                      <span className="truncate">{r.title}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </Panel>
-          <Panel title="Collections" icon={FolderOpen} bodyClassName="p-3 pt-2">
+        <aside>
+          <Panel title="Collections" icon={FolderOpen} sub="Ready-made sets for a job" bodyClassName="p-3 pt-2">
             <ul>
               {["Pinned", ...COLLECTIONS].map((c) => {
                 const n = c === "Pinned" ? pinned.length : lib.filter((r) => r.collections.includes(c)).length;
@@ -716,7 +712,10 @@ export default function ResourceLibrary() {
                 return (
                   <li key={c}>
                     <button type="button" onClick={() => setCollection(on ? null : c)} className={`flex w-full items-center justify-between rounded-[8px] px-2 py-1.5 text-left text-[12.5px] ${on ? "bg-d-accent text-d-accent-ink" : "hover:bg-d-sunk"}`}>
-                      <span className="truncate">{c}</span>
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        {c === "Pinned" && <Pin className="h-3 w-3 shrink-0" />}
+                        <span className="truncate">{c}</span>
+                      </span>
                       <span className={`font-mono text-[11px] ${on ? "opacity-80" : "text-d-mute"}`}>{n}</span>
                     </button>
                   </li>
@@ -724,23 +723,11 @@ export default function ResourceLibrary() {
               })}
             </ul>
           </Panel>
-          <Panel title="By team" bodyClassName="p-3 pt-2">
-            <ul>
-              {TEAMS.map((t) => (
-                <li key={t}>
-                  <button type="button" onClick={() => setTeam(team === t ? "All" : t)} className={`flex w-full items-center justify-between rounded-[8px] px-2 py-1.5 text-left text-[12.5px] ${team === t ? "bg-d-soft font-semibold text-d-accent" : "hover:bg-d-sunk"}`}>
-                    {t}
-                    <span className="font-mono text-[11px] text-d-mute">{lib.filter((r) => r.team === t).length}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Panel>
         </aside>
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBox value={q} onChange={setQ} placeholder="Search titles, scripts and SOP text" className="w-full sm:w-80" />
+            <SearchBox value={q} onChange={setQ} placeholder="Search titles, scripts and guides" className="w-full sm:w-80" />
             <Segmented size="sm" value={team} onChange={setTeam} options={["All", ...TEAMS] as const} />
             <div className="ml-auto flex items-center gap-2">
               <Segmented size="sm" value={sort} onChange={setSort} options={[{ value: "used", label: "Most used" }, { value: "recent", label: "Recent" }]} />
@@ -756,14 +743,14 @@ export default function ResourceLibrary() {
               return (
                 <button key={t} type="button" onClick={() => setType(t)} className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12.5px] ${on ? "border-d-accent bg-d-accent text-d-accent-ink" : "border-d-line bg-d-panel hover:bg-d-sunk"}`}>
                   <Icon className="h-3.5 w-3.5" />
-                  {t}
+                  {t === "All" ? "All" : TYPE_LABEL[t]}
                   <span className={`font-mono text-[11px] ${on ? "opacity-80" : "text-d-mute"}`}>{n}</span>
                 </button>
               );
             })}
           </div>
           <p className="mb-3 mt-3 text-[12px] text-d-mute">
-            {shown.length} resource{shown.length === 1 ? "" : "s"}
+            {shown.length} file{shown.length === 1 ? "" : "s"}
             {collection && ` in ${collection}`}
             {(collection || type !== "All" || team !== "All" || q) && (
               <button
@@ -781,7 +768,7 @@ export default function ResourceLibrary() {
             )}
           </p>
 
-          {shown.length === 0 && <p className="rounded-xl border border-dashed border-d-line px-4 py-10 text-center text-[13px] text-d-mute">Nothing matches. Try asking the library instead.</p>}
+          {shown.length === 0 && <p className="rounded-xl border border-dashed border-d-line px-4 py-10 text-center text-[13px] text-d-mute">Nothing matches. Try asking AI above instead.</p>}
 
           {view === "grid" ? (
             <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
@@ -789,22 +776,22 @@ export default function ResourceLibrary() {
                 const Icon = typeIcon[r.type];
                 return (
                   <div key={r.id} className="desk-card desk-rise group relative flex flex-col p-4">
-                    <button type="button" onClick={() => togglePin(r.id)} aria-label={r.pinned ? "Unpin" : "Pin"} className={`absolute right-3 top-3 rounded-md p-1 ${r.pinned ? "text-[var(--d-gold)]" : "text-d-mute opacity-0 group-hover:opacity-100"} hover:bg-d-sunk`}>
+                    <button type="button" onClick={() => togglePin(r.id)} aria-label={r.pinned ? "Unpin" : "Pin"} title={r.pinned ? "Unpin" : "Pin to the top"} className={`absolute right-3 top-3 rounded-md p-1 ${r.pinned ? "text-[var(--d-gold)]" : "text-d-mute opacity-0 group-hover:opacity-100"} hover:bg-d-sunk`}>
                       <Pin className="h-3.5 w-3.5" fill={r.pinned ? "currentColor" : "none"} />
                     </button>
                     <button type="button" onClick={() => setOpenId(r.id)} className="flex flex-1 flex-col text-left">
-                      <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-d-mute">
+                      <span className="flex items-center gap-2 text-[12.5px] font-medium text-d-mute">
                         <Icon className="h-3.5 w-3.5 text-d-accent" />
-                        {r.type}
+                        {TYPE_LABEL[r.type]}
                       </span>
-                      <span className="mt-2 pr-5 font-serif text-[17.5px] font-medium leading-snug">{r.title}</span>
+                      <span className="mt-2 pr-5 text-[15.5px] font-semibold leading-snug tracking-[-0.01em]">{r.title}</span>
                       <span className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-d-mute">{r.summary}</span>
                       {r.meta && <span className="mt-2 font-mono text-[11px] text-d-mute">{r.meta}</span>}
                       <span className="mt-auto flex items-center justify-between pt-3 text-[11.5px] text-d-mute">
                         <span className="inline-flex items-center gap-1.5">
                           <PersonAvatar id={r.owner} size={20} /> {personById[r.owner]?.first} · {r.updated}
                         </span>
-                        <span className="tnum font-mono">{r.uses.toLocaleString("en-IN")} uses</span>
+                        <span className="tnum">Opened {r.uses.toLocaleString("en-IN")}×</span>
                       </span>
                     </button>
                   </div>
@@ -821,8 +808,8 @@ export default function ResourceLibrary() {
                     <th className="py-2 font-medium">Team</th>
                     <th className="py-2 font-medium">Owner</th>
                     <th className="py-2 font-medium">Updated</th>
-                    <th className="py-2 text-right font-medium">Uses</th>
-                    <th className="py-2 text-right font-medium">Ver.</th>
+                    <th className="py-2 text-right font-medium">Opened</th>
+                    <th className="py-2 text-right font-medium">Version</th>
                     <th className="w-8" />
                   </tr>
                 </thead>
@@ -830,7 +817,7 @@ export default function ResourceLibrary() {
                   {shown.map((r) => (
                     <tr key={r.id} onClick={() => setOpenId(r.id)} className="cursor-pointer border-b border-d-line/70 last:border-0 hover:bg-d-sunk/60">
                       <td className="py-2.5 pr-3 font-medium">{r.title}</td>
-                      <td className="py-2.5 pr-3 text-d-mute">{r.type}</td>
+                      <td className="py-2.5 pr-3 text-d-mute">{TYPE_LABEL[r.type]}</td>
                       <td className="py-2.5 pr-3">
                         <Pill>{r.team}</Pill>
                       </td>
@@ -841,7 +828,7 @@ export default function ResourceLibrary() {
                       <td className="tnum py-2.5 text-right font-mono">{r.uses.toLocaleString("en-IN")}</td>
                       <td className="tnum py-2.5 text-right font-mono text-d-mute">v{r.version}</td>
                       <td className="py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
-                        <button type="button" onClick={() => togglePin(r.id)} aria-label="Pin" className={r.pinned ? "text-[var(--d-gold)]" : "text-d-mute"}>
+                        <button type="button" onClick={() => togglePin(r.id)} aria-label={r.pinned ? "Unpin" : "Pin"} className={r.pinned ? "text-[var(--d-gold)]" : "text-d-mute"}>
                           <Pin className="h-3.5 w-3.5" fill={r.pinned ? "currentColor" : "none"} />
                         </button>
                       </td>
@@ -856,13 +843,13 @@ export default function ResourceLibrary() {
 
       <Preview resource={open} onClose={() => setOpenId(null)} onPin={togglePin} onCollection={toggleCollection} onOpen={setOpenId} lib={lib} />
 
-      <Modal open={upload} onOpenChange={setUpload} title="Upload to the library" sub="The librarian agent reads the file, suggests type, team and collections, and indexes it for Ask." width={560}>
+      <Modal open={upload} onOpenChange={setUpload} title="Upload a file" sub="AI reads it, suggests where it belongs and makes it searchable." width={560}>
         <UploadForm
           onDone={(r) => {
             setLib((cur) => [r, ...cur]);
             setUpload(false);
-            hq.log(`uploaded “${r.title}” to the resource library`, "info");
-            toast.success("Uploaded and indexed", { description: `${r.title} · ${r.type}` });
+            hq.log(`uploaded “${r.title}” to the Library`, "info");
+            toast.success("Uploaded and searchable", { description: `${r.title} · ${TYPE_LABEL[r.type]}` });
             setOpenId(r.id);
           }}
         />
@@ -902,8 +889,8 @@ function AskLibrary({ lib, onOpen }: { lib: Resource[]; onOpen: (id: string) => 
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1d1714] text-[#e4c27a]">
             <Sparkles className="h-3.5 w-3.5" />
           </span>
-          <h3 className="font-serif text-[19px] font-medium">Ask the library</h3>
-          <AIMark label={`Answers from ${lib.length} resources`} />
+          <h3 className="text-[16px] font-semibold tracking-tight">Ask AI</h3>
+          <AIMark label={`Answers from our ${lib.length} files`} />
         </div>
         <form
           className="mt-3 flex gap-2"
@@ -930,7 +917,7 @@ function AskLibrary({ lib, onOpen }: { lib: Resource[]; onOpen: (id: string) => 
           {busy ? (
             <ul className="space-y-1.5 text-[12.5px] text-d-mute">
               <li className="desk-rise">✓ Understood the question</li>
-              {step >= 2 && <li className="desk-rise">✓ Searched {lib.length} resources, scripts and transcripts</li>}
+              {step >= 2 && <li className="desk-rise">✓ Searched {lib.length} files, scripts and recordings</li>}
               <li className="desk-rise animate-pulse">Writing the answer…</li>
             </ul>
           ) : (
@@ -955,11 +942,11 @@ function AskLibrary({ lib, onOpen }: { lib: Resource[]; onOpen: (id: string) => 
                     size="sm"
                     icon={Lightbulb}
                     onClick={() => {
-                      hq.addTask({ title: `Write a library resource: ${ans.q}`, owner: "aditya", status: "Todo", priority: "P2", due: "in 5d", dueIn: 5, area: "Ops", aiDrafted: true });
-                      toast.success("Gap logged as a task", { description: "Aditya will commission it" });
+                      hq.addTask({ title: `Write a Library guide: ${ans.q}`, owner: "aditya", status: "Todo", priority: "P2", due: "in 5d", dueIn: 5, area: "Ops", aiDrafted: true });
+                      toast.success("Added to Tasks", { description: "Aditya will get it written" });
                     }}
                   >
-                    Request this resource
+                    Ask someone to write this
                   </Btn>
                 ) : (
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -1012,13 +999,13 @@ function Body({ text, fill }: { text: string; fill: Record<string, string> | nul
   return (
     <div className="space-y-2 text-[13.5px] leading-relaxed">
       {text.split("\n").map((line, i) => {
-        if (line.startsWith("## ")) return <h4 key={i} className="pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-d-mute">{line.slice(3)}</h4>;
+        if (line.startsWith("## ")) return <h4 key={i} className="pt-2 text-[13px] font-semibold text-d-ink">{line.slice(3)}</h4>;
         if (line.startsWith("- ")) return <p key={i} className="flex gap-2 pl-1"><span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-d-ink/50" />{render(line.slice(2))}</p>;
         if (/^[AC]: /.test(line)) {
           const adv = line.startsWith("A");
           return (
             <p key={i} className={`flex gap-3 rounded-[10px] px-3 py-2 ${adv ? "bg-d-sunk/60" : "ml-8 border border-d-line"}`}>
-              <span className={`w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wider ${adv ? "text-d-accent" : "text-d-mute"}`}>{adv ? "Advisor" : "Owner"}</span>
+              <span className={`w-20 shrink-0 text-[12px] font-semibold ${adv ? "text-d-accent" : "text-d-mute"}`}>{adv ? "Salesperson" : "Customer"}</span>
               <span>{render(line.slice(3))}</span>
             </p>
           );
@@ -1040,7 +1027,7 @@ function Preview({ resource, onClose, onPin, onCollection, onOpen, lib }: { reso
       open={!!resource}
       onOpenChange={(v) => !v && onClose()}
       width={640}
-      eyebrow={resource ? `${resource.id} · ${resource.type} · v${resource.version}` : ""}
+      eyebrow={resource ? `${TYPE_LABEL[resource.type]} · version ${resource.version}` : ""}
       title={resource?.title ?? ""}
       sub={resource?.summary}
     >
@@ -1061,10 +1048,10 @@ function PreviewBody({ r, onPin, onCollection, onOpen, lib }: { r: Resource; onP
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${r.title}\n\n${plain.replace(/^## /gm, "").replace(/^A: /gm, "Advisor: ").replace(/^C: /gm, "Owner: ")}`);
-      toast.success("Copied to clipboard", { description: fill ? `Filled for ${fillKey}` : "Plain text, ready for WhatsApp" });
+      await navigator.clipboard.writeText(`${r.title}\n\n${plain.replace(/^## /gm, "").replace(/^A: /gm, "Salesperson: ").replace(/^C: /gm, "Customer: ")}`);
+      toast.success("Copied to clipboard", { description: fill ? `Filled in for ${fillKey}` : "Plain text, ready for WhatsApp" });
     } catch {
-      toast.error("Clipboard blocked by the browser");
+      toast.error("Your browser blocked copying. Select the text and copy it by hand.");
     }
   }
 
@@ -1072,7 +1059,7 @@ function PreviewBody({ r, onPin, onCollection, onOpen, lib }: { r: Resource; onP
     <div>
       <div className="flex flex-wrap items-center gap-2">
         <Btn size="sm" variant="solid" icon={Copy} onClick={copy}>
-          Copy
+          Copy text
         </Btn>
         <Btn size="sm" icon={Pin} onClick={() => onPin(r.id)}>
           {r.pinned ? "Unpin" : "Pin"}
@@ -1085,14 +1072,14 @@ function PreviewBody({ r, onPin, onCollection, onOpen, lib }: { r: Resource; onP
             toast.success("Shared to #sales-team on WhatsApp");
           }}
         >
-          Share
+          Share on WhatsApp
         </Btn>
         <Btn
           size="sm"
           icon={Sparkles}
           onClick={() => setSummary(`${r.summary} Key points: ${r.body.split("\n").filter((l) => l.startsWith("## ") || l.startsWith("# ")).map((l) => l.replace(/^#+ (\d+ )?/, "")).slice(0, 4).join(" · ") || r.body.split("\n")[0].replace(/^[-A-Z]+:? /, "")}.`)}
         >
-          Summarise
+          Quick summary
         </Btn>
       </div>
 
@@ -1108,7 +1095,7 @@ function PreviewBody({ r, onPin, onCollection, onOpen, lib }: { r: Resource; onP
           items={[
             { k: "Owner", v: <PersonChip id={r.owner} /> },
             { k: "Updated", v: r.updated },
-            { k: "Used", v: `${r.uses.toLocaleString("en-IN")} times` },
+            { k: "Opened", v: `${r.uses.toLocaleString("en-IN")} times` },
             { k: "Team", v: r.team },
             { k: "Version", v: `v${r.version}` },
             { k: "Format", v: r.meta ?? "Text" },
@@ -1117,10 +1104,10 @@ function PreviewBody({ r, onPin, onCollection, onOpen, lib }: { r: Resource; onP
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <Segmented size="sm" value={tab} onChange={setTab} options={["Content", "Versions"] as const} />
+        <Segmented size="sm" value={tab} onChange={setTab} options={[{ value: "Content", label: "Content" }, { value: "Versions", label: "Past versions" }]} />
         {hasTokens && tab === "Content" && (
           <label className="inline-flex items-center gap-2 text-[12px] text-d-mute">
-            <AIMark label="Tailor for" />
+            <AIMark label="Fill in for" />
             <select value={fillKey} onChange={(e) => setFillKey(e.target.value)} className="h-8 rounded-[8px] border border-d-line bg-d-panel px-2 text-[12.5px] text-d-ink outline-none">
               {["None", ...Object.keys(FILLS)].map((k) => (
                 <option key={k}>{k}</option>
@@ -1141,7 +1128,7 @@ function PreviewBody({ r, onPin, onCollection, onOpen, lib }: { r: Resource; onP
               <History className="h-4 w-4 text-d-mute" />
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-medium">
-                  v{v.v} · {v.note}
+                  Version {v.v} · {v.note}
                 </span>
                 <span className="text-[11.5px] text-d-mute">
                   {personById[v.by]?.first} · {v.when}
@@ -1150,7 +1137,7 @@ function PreviewBody({ r, onPin, onCollection, onOpen, lib }: { r: Resource; onP
               {i === 0 ? (
                 <Pill tone="ok">Current</Pill>
               ) : (
-                <Btn size="sm" onClick={() => toast.success(`Restored v${v.v} as a new draft`, { description: "The current version stays live until you publish" })}>
+                <Btn size="sm" onClick={() => toast.success(`Version ${v.v} restored as a draft`, { description: "The current version stays in use until you publish" })}>
                   Restore
                 </Btn>
               )}
@@ -1159,7 +1146,7 @@ function PreviewBody({ r, onPin, onCollection, onOpen, lib }: { r: Resource; onP
         </ul>
       )}
 
-      <SectionLabel className="mt-5">Collections</SectionLabel>
+      <SectionLabel className="mt-5">Add to a collection</SectionLabel>
       <div className="flex flex-wrap gap-1.5">
         {COLLECTIONS.map((c) => {
           const on = r.collections.includes(c);
@@ -1206,7 +1193,7 @@ function classify(name: string): { type: RType; team: Team; collections: string[
   if (/proposal|quote/.test(n)) return { type: "Proposal template", team: "Sales", collections: ["Closer's kit"] };
   if (/case|story|testimonial/.test(n)) return { type: "Case study", team: "Marketing", collections: [] };
   if (/ad|creative|reel|\.(png|jpg)$/.test(n)) return { type: "Ad creative", team: "Marketing", collections: ["Batch 15 launch"] };
-  if (/blueprint|worksheet/.test(n)) return { type: "Blueprint", team: "Delivery", collections: ["Delivery playbook"] };
+  if (/blueprint|worksheet/.test(n)) return { type: "Blueprint", team: "Delivery", collections: ["Delivery guides"] };
   if (/\.(pptx|key)$|deck/.test(n)) return { type: "Onboarding deck", team: "Delivery", collections: ["New-hire week 1"] };
   return { type: "SOP", team: "Ops", collections: [] };
 }
@@ -1282,10 +1269,12 @@ function UploadForm({ onDone }: { onDone: (r: Resource) => void }) {
             <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Type">
+            <Field label="Kind">
               <select value={type} onChange={(e) => setType(e.target.value as RType)} className={inputClass}>
                 {TYPES.map((t) => (
-                  <option key={t.id}>{t.id}</option>
+                  <option key={t.id} value={t.id}>
+                    {TYPE_LABEL[t.id]}
+                  </option>
                 ))}
               </select>
             </Field>
@@ -1311,7 +1300,7 @@ function UploadForm({ onDone }: { onDone: (r: Resource) => void }) {
             </div>
           </div>
           <p className="inline-flex items-center gap-1.5 text-[11.5px] text-d-mute">
-            <AIMark label="Suggested" /> type, team and collections from the file name and first pages
+            <AIMark label="Suggested" /> kind, team and collections, from the file name and first pages
           </p>
           <div className="flex justify-end">
             <Btn
@@ -1332,12 +1321,12 @@ function UploadForm({ onDone }: { onDone: (r: Resource) => void }) {
                   version: 1,
                   collections: cols,
                   meta: file,
-                  summary: `Uploaded by ${hq.me.first} today. Indexed for Ask the library.`,
-                  body: `## Indexed\n- ${file}\n- Full text extracted and searchable\n- Owner: ${hq.me.name}`,
+                  summary: `Uploaded by ${hq.me.first} today. Searchable in Ask AI.`,
+                  body: `## Uploaded\n- ${file}\n- Full text is searchable\n- Owner: ${hq.me.name}`,
                 });
               }}
             >
-              Upload and index
+              Upload
             </Btn>
           </div>
         </div>

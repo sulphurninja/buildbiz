@@ -7,7 +7,7 @@ import { announcements as seedAnnouncements, leads as seedLeads, notifications a
 
 /**
  * One in-memory store for the whole command center, so a call logged in the CRM
- * moves the lead on the Follow-up Board, a task created anywhere lands in Task
+ * moves the lead on Follow-ups, a task created anywhere lands in Task
  * Manager, and so on. Everything resets on reload; this is a live demo.
  */
 type HQStore = {
@@ -51,10 +51,10 @@ export function HQProvider({ children, openAsk, runAgent }: { children: React.Re
   const [announcements, setAnnouncements] = React.useState(seedAnnouncements);
   const [activity, setActivity] = React.useState<ActivityItem[]>([
     { id: "a1", at: "9:52 AM", who: "sneha", text: "closed Sunita Bansal on the Accelerator, ₹74,999", tone: "ok" },
-    { id: "a2", at: "9:40 AM", who: "agent", text: "Lead Qualifier scored 34 overnight leads; 9 hot", tone: "accent" },
-    { id: "a3", at: "9:31 AM", who: "vikram", text: "pushed the Swiggy sync fix to Spice Route staging", tone: "info" },
-    { id: "a4", at: "9:15 AM", who: "meera", text: "paused 2 ad sets with CPL above ₹90", tone: "warn" },
-    { id: "a5", at: "9:02 AM", who: "rohan", text: "submitted yesterday's sales day report", tone: "info" },
+    { id: "a2", at: "9:40 AM", who: "agent", text: "AI rated 34 overnight leads; 9 look ready to buy", tone: "accent" },
+    { id: "a3", at: "9:31 AM", who: "vikram", text: "sent the Swiggy fix to Spice Route for testing", tone: "info" },
+    { id: "a4", at: "9:15 AM", who: "meera", text: "paused 2 ads costing over ₹90 per lead", tone: "warn" },
+    { id: "a5", at: "9:02 AM", who: "rohan", text: "sent yesterday's sales report", tone: "info" },
   ]);
   const seq = React.useRef(0);
   const nextId = (prefix: string) => {
