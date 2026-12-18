@@ -29,7 +29,8 @@ export function Framework() {
           <Reveal as="li" key={f.name} delay={i * 90} className="rounded-3xl border border-line bg-wine-2/70 p-6 text-center">
             <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-gold font-display text-lg font-bold text-paper">{f.step}</span>
             <h3 className="mt-4 font-display text-[1.6rem] font-bold text-cream">{f.name}</h3>
-            <p className="mt-2 text-[14px] leading-snug text-cream/70">{f.body}</p>
+            <p className="mt-2 text-[15px] font-semibold leading-snug text-cream">{f.headline}</p>
+            <p className="mt-1.5 text-[14px] leading-snug text-cream/70">{f.body}</p>
           </Reveal>
         ))}
       </ol>

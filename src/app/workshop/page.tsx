@@ -17,6 +17,8 @@ import { Qualify } from "@/components/sections/qualify";
 import { TechTimeline } from "@/components/sections/tech-timeline";
 import { Testimonials } from "@/components/sections/testimonials";
 import { TrustStrip } from "@/components/sections/trust-strip";
+import { CtaButton } from "@/components/funnel/cta-button";
+import { SxBrands, SxEventVideos, SxIndustries, SxSixWays, SxUseCases, SxWhoFor } from "@/components/showcase/sections";
 
 export default function Page() {
   return (
@@ -29,10 +31,24 @@ export default function Page() {
         <TechTimeline />
         <BeforeAfter />
         <Framework />
+        <div className="sx-v1">
+          <SxUseCases />
+        </div>
         <Curriculum />
+        <div className="sx-v1">
+          <SxSixWays tone="alt" cta={<CtaButton source="six-ways" size="xl">Yes, I want to scale my business with AI</CtaButton>} />
+          <SxWhoFor tone="plain" />
+          <SxIndustries />
+        </div>
         <Mentor />
         <Gallery />
+        <div className="sx-v1">
+          <SxEventVideos hideWithoutVideos />
+        </div>
         <Testimonials />
+        <div className="sx-v1">
+          <SxBrands />
+        </div>
         <Bonuses />
         <Qualify />
         <Faq />

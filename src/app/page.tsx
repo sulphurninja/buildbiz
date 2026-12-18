@@ -94,6 +94,9 @@ export default function HomePage() {
             <Link href="/workshop/v2" className="hover:text-[#1c1917]">
               Workshop, second page
             </Link>
+            <Link href="/workshop/v3" className="hover:text-[#1c1917]">
+              Workshop, third page
+            </Link>
           </div>
         </div>
       </footer>

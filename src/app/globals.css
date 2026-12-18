@@ -525,3 +525,64 @@
 
 @keyframes lp-fadein { from { opacity: 0; } to { opacity: 1; } }
 .lp-fade { animation: lp-fadein 450ms ease-out both; }
+
+/* ---------------------------------------------------------------
+   Showcase sections (src/components/showcase) — one set of
+   components, themed per landing page via these tokens.
+---------------------------------------------------------------- */
+.sx-v1 {
+  --sx-ink: var(--cream);
+  --sx-muted: color-mix(in oklab, var(--cream) 68%, transparent);
+  --sx-accent: var(--gold-deep);
+  --sx-head: var(--wine-ink);
+  --sx-surface: var(--wine);
+  --sx-surface-2: var(--wine-deep);
+  --sx-card: var(--wine-2);
+  --sx-line: var(--line);
+  --sx-check: oklch(0.6 0.15 150);
+  --sx-dark: oklch(0.22 0.05 20);
+  --sx-glow: var(--gold-bright);
+  --sx-font: var(--font-display);
+}
+.sx-v2 {
+  --sx-ink: #0b1120;
+  --sx-muted: rgb(0 0 0 / 0.62);
+  --sx-accent: #1e40af;
+  --sx-head: #0b1120;
+  --sx-surface: #ffffff;
+  --sx-surface-2: #fdf8ee;
+  --sx-card: #ffffff;
+  --sx-line: rgb(0 0 0 / 0.1);
+  --sx-check: #16a34a;
+  --sx-dark: #0b1120;
+  --sx-glow: #60a5fa;
+  --sx-font: var(--font-gs-head);
+}
+.sx-v3 {
+  --sx-ink: #0a0a0a;
+  --sx-muted: #4b5563;
+  --sx-accent: #2f4ad9;
+  --sx-head: #101c4a;
+  --sx-surface: #ffffff;
+  --sx-surface-2: #f3f5fa;
+  --sx-card: #ffffff;
+  --sx-line: #e4e7ee;
+  --sx-check: #22a35a;
+  --sx-dark: #0a1433;
+  --sx-glow: #7dd3fc;
+  --sx-font: var(--font-v3-head);
+}
+.sx-font { font-family: var(--sx-font), ui-sans-serif, system-ui, sans-serif; }
+/* Circuit-board backdrop for the dark "Industries" band. */
+.sx-circuit {
+  background-color: var(--sx-dark);
+  background-image:
+    radial-gradient(circle at 20% 30%, color-mix(in oklab, var(--sx-glow) 22%, transparent), transparent 40%),
+    radial-gradient(circle at 80% 70%, color-mix(in oklab, var(--sx-accent) 35%, transparent), transparent 45%),
+    radial-gradient(circle, color-mix(in oklab, #fbbf77 55%, transparent) 1.5px, transparent 2px),
+    linear-gradient(color-mix(in oklab, var(--sx-glow) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--sx-glow) 9%, transparent) 1px, transparent 1px);
+  background-size: auto, auto, 96px 96px, 48px 48px, 48px 48px;
+}
+.sx-snap { scrollbar-width: none; }
+.sx-snap::-webkit-scrollbar { display: none; }
