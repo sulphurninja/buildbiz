@@ -17,12 +17,15 @@ export default function HomePage() {
       </div>
       <PlatformNav />
       <main className="relative">
-        <section className="mx-auto max-w-7xl px-5 pb-16 pt-12 lg:pb-24 lg:pt-16">
-          <ShowcaseHero />
+        <section className="hero-stage relative -mt-16 overflow-hidden pb-24 pt-28 text-white lg:pb-32 lg:pt-36">
+          <div aria-hidden className="hero-grid pointer-events-none absolute inset-0" />
+          <div className="relative mx-auto max-w-7xl px-5">
+            <ShowcaseHero />
+          </div>
         </section>
 
         <section aria-label="Industries" className="overflow-hidden border-y border-black/10 bg-white/60 py-4">
-          <div className="bb-x flex w-max gap-10 whitespace-nowrap" style={{ animationDuration: "90s" }}>
+          <div className="bb-x flex w-max gap-10 whitespace-nowrap" style={{ animationDuration: `${industries.length * 5}s` }}>
             {[...industries, ...industries].map((industry, i) => (
               <span key={`${industry.slug}-${i}`} className="inline-flex items-center gap-2.5 text-[14px] text-[#3f3a34]">
                 <span className="h-3 w-3 rounded-[4px]" style={{ background: `linear-gradient(135deg, ${industry.swatch[0]} 50%, ${industry.swatch[1]} 50%)` }} />
