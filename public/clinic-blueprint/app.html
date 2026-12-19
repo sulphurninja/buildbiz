@@ -86,7 +86,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offse
 .cta svg{width:16px;height:16px}
 .cta:disabled{opacity:.55;cursor:default}
 .ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line2);background:var(--card);border-radius:10px;padding:12px 18px;min-height:46px;font-weight:600;font-size:14.5px;cursor:pointer;transition:border-color .15s,background .15s}
-.ghost:hover{border-color:var(--teal)}
+.ghost:hover{border-color:var(--teal)}a.ghost{color:var(--ink)}
 .row{display:flex;gap:10px;margin-top:24px}.row .cta{flex:1}
 .err{display:flex;gap:8px;align-items:flex-start;color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent);border:1px solid color-mix(in srgb,var(--bad) 25%,transparent);border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:500;margin:18px 0 0}
 .priv{font-size:12px;color:var(--faint);text-align:center;margin:12px 0 0}
@@ -149,7 +149,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offse
 .domino{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 26px 24px 30px;box-shadow:var(--shadow)}
 .domino::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acc)}
 .domino .l{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
-.domino .c{font-size:clamp(22px,3.4vw,28px);font-weight:700;line-height:1.2;margin:8px 0;font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em}.domino p{margin:0;color:var(--muted)}
+.domino .c{font-size:clamp(22px,3.4vw,28px);font-weight:700;line-height:1.2;margin:8px 0;font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em}.domino p{margin:0;color:var(--muted)}.domino p.c{color:var(--ink)}.domino p.l{color:var(--acc)}
 .grid{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .grid table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:680px}
 .grid th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--sunk);font-weight:600;color:var(--muted)}
