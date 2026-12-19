@@ -9,6 +9,9 @@ import {
   whatsappConfigured,
 } from "@/lib/clinic-blueprint/server";
 
+/** Sheet lookup + Zaptick send can take close to a minute. */
+export const maxDuration = 90;
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

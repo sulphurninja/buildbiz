@@ -109,7 +109,8 @@ export const whatsappConfigured = () => Boolean(ZAPTICK_KEY);
 /** Sends the approved "blueprint ready" template: {{1}} name, {{2}} clinic, {{3}} link. */
 export async function sendBlueprintWhatsApp(to: { phone: string; name: string; clinic: string; link: string; id: string }) {
   if (!ZAPTICK_KEY) throw new Error("WhatsApp not configured");
-  return withTimeout(20000, async (signal) => {
+  // Zaptick can take 20+ seconds to confirm a send, so allow a full minute.
+  return withTimeout(60000, async (signal) => {
     const r = await fetch(ZAPTICK_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-API-Key": ZAPTICK_KEY },
