@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Armchair, CalendarDays, Clock3 } from "lucide-react";
 import { site } from "@/content/site";
 import { useFunnel } from "@/components/funnel/funnel-provider";
+import { VimeoVideo } from "@/components/funnel/vimeo-video";
 import { Marked } from "@/components/funnel/marked";
 import { Logo } from "@/components/funnel/logo";
 import { CountdownInline } from "@/components/funnel/countdown";
@@ -63,14 +64,18 @@ export function GsHero() {
 
         {/* Right */}
         <div className="flex flex-col items-center gap-7 border-black/10 lg:border-l lg:border-dashed lg:pl-12">
-          <Image
-            src="/gs/photo-system.jpg"
-            alt="The system runs the business while the owner relaxes"
-            width={720}
-            height={540}
-            priority
-            className="w-full max-w-sm rounded-xl border border-black/10"
-          />
+          {page.videoUrl ? (
+            <VimeoVideo url={page.videoUrl} title="About the workshop" className="rounded-xl border border-black/10" />
+          ) : (
+            <Image
+              src="/gs/photo-system.jpg"
+              alt="The system runs the business while the owner relaxes"
+              width={720}
+              height={540}
+              priority
+              className="w-full max-w-sm rounded-xl border border-black/10"
+            />
+          )}
 
           <div className="text-center">
             <p className="text-sm text-black/60">

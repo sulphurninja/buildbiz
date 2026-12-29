@@ -5,6 +5,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { SxCheck, SxHeading, SxSection } from "@/components/showcase/kit";
 import { inr } from "@/lib/utils";
 import { SocialLinks } from "@/components/funnel/social-links";
+import { VimeoVideo } from "@/components/funnel/vimeo-video";
 import { Marked } from "@/components/funnel/marked";
 import type { PageConfig } from "@/lib/site-config";
 import { V3Cta, V3CtaMeta, V3CountdownTiles } from "@/components/v3/chrome";
@@ -55,10 +56,14 @@ export function V3Hero({ page }: { page: PageConfig }) {
         </div>
 
         <div className="mx-auto w-full max-w-sm lg:max-w-none">
-          <div className="relative aspect-square overflow-hidden rounded-[32px] bg-[#101c4a] shadow-[0_30px_60px_-30px_#101c4a]">
-            <Image src="/gallery/amit-portrait.png" alt={site.mentor.name} fill priority sizes="(min-width:1024px) 420px, 90vw" className="object-cover" />
-          </div>
-          <div className="relative -mt-10 mx-6 rounded-2xl bg-white px-5 py-4 text-center shadow-[0_20px_40px_-20px_rgb(0_0_0/0.45)]">
+          {page.videoUrl ? (
+            <VimeoVideo url={page.videoUrl} title="About the workshop" className="rounded-[24px] shadow-[0_30px_60px_-30px_#101c4a]" />
+          ) : (
+            <div className="relative aspect-square overflow-hidden rounded-[32px] bg-[#101c4a] shadow-[0_30px_60px_-30px_#101c4a]">
+              <Image src="/gallery/amit-portrait.png" alt={site.mentor.name} fill priority sizes="(min-width:1024px) 420px, 90vw" className="object-cover" />
+            </div>
+          )}
+          <div className={`relative mx-6 ${page.videoUrl ? "mt-4" : "-mt-10"} rounded-2xl bg-white px-5 py-4 text-center shadow-[0_20px_40px_-20px_rgb(0_0_0/0.45)]`}>
             <p className="sx-font text-[20px] font-extrabold uppercase tracking-wide">{site.mentor.name}</p>
             <p className="text-[14px] text-neutral-500">Creator of the BUILD → AUTOMATE → SYSTEMIZE → SCALE method</p>
           </div>

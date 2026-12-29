@@ -33,6 +33,8 @@ export type PageConfig = {
   subheadline: string;
   seoTitle: string;
   seoDescription: string;
+  /** Vimeo link for the hero video. Empty = show the hero image. */
+  videoUrl: string;
   /** Meta Pixel ID for this page. Empty = use the default pixel. */
   pixelId: string;
   /** Payment link for this page. Empty = use the default link. */
@@ -50,6 +52,8 @@ export type SiteConfig = {
   thankYou: {
     heading: string;
     message: string;
+    /** Vimeo link shown on the thank-you page. Empty = no video. */
+    videoUrl: string;
     whatsappGroups: WhatsAppGroup[];
     supportWhatsapp: string;
     steps: string[];
@@ -85,6 +89,7 @@ export const defaultConfig: SiteConfig = {
       subheadline: "In 2 live nights, you build it yourself — the AI system that runs your team, sales, ops & follow-ups. No code. No IT team. No vendor.",
       seoTitle: "BuildBiz AI: Steal the Business Operating System India's Smartest Founders Use | Live Workshop",
       seoDescription: "Live 2-day workshop where you build the AI system that runs your team, sales, operations and follow-ups. No code. No IT team.",
+      videoUrl: "",
       pixelId: "",
       paymentUrl: "",
     },
@@ -96,6 +101,7 @@ export const defaultConfig: SiteConfig = {
       subheadline: "In 2 live nights, you build the AI system that runs your team, sales, ops & follow-ups — yourself. No code. No IT team. No vendor.",
       seoTitle: "The Business Operating System Workshop — BuildBiz AI",
       seoDescription: "2 live nights. 6 working systems. Build the AI operating system that runs your team, sales, ops & follow-ups.",
+      videoUrl: "",
       pixelId: "",
       paymentUrl: "",
     },
@@ -107,6 +113,7 @@ export const defaultConfig: SiteConfig = {
       subheadline: "In 2 nights, build the AI systems that run your team, sales, follow-ups and reports — with no code, no IT team and no vendor.",
       seoTitle: "If AI Isn't Running Your Business in 2026, You're Behind — BuildBiz AI Live Workshop",
       seoDescription: "2 live nights on Zoom. BUILD → AUTOMATE → SYSTEMIZE → SCALE: build the AI systems that run your sales, team and follow-ups.",
+      videoUrl: "",
       pixelId: "",
       paymentUrl: "",
     },
@@ -117,6 +124,7 @@ export const defaultConfig: SiteConfig = {
   thankYou: {
     heading: "You're in! Your seat is confirmed 🎉",
     message: "Payment received. Join the WhatsApp group now — the Zoom link, reminders and bonuses are shared only there.",
+    videoUrl: "",
     whatsappGroups: [{ label: "Join the workshop WhatsApp group", url: "" }],
     supportWhatsapp: "",
     steps: ["Join the WhatsApp group (button above)", "Block both nights in your calendar", "Come with one process you want to automate"],
@@ -147,6 +155,7 @@ export function normalizeConfig(input: unknown): SiteConfig {
       subheadline: str(p.subheadline, dp.subheadline, 500),
       seoTitle: str(p.seoTitle, dp.seoTitle, 200) || dp.seoTitle,
       seoDescription: str(p.seoDescription, dp.seoDescription, 400),
+      videoUrl: httpUrl(str(p.videoUrl, "", 300)),
       pixelId: str(p.pixelId, "", 32).replace(/\D/g, ""),
       paymentUrl: httpUrl(str(p.paymentUrl, "", 400)),
     };
@@ -179,6 +188,7 @@ export function normalizeConfig(input: unknown): SiteConfig {
     thankYou: {
       heading: str(t.heading, d.thankYou.heading, 160) || d.thankYou.heading,
       message: str(t.message, d.thankYou.message, 600),
+      videoUrl: httpUrl(str(t.videoUrl, "", 300)),
       whatsappGroups: groups,
       supportWhatsapp: str(t.supportWhatsapp, "", 20).replace(/\D/g, ""),
       steps: Array.isArray(t.steps) ? t.steps.slice(0, 8).map((s) => str(s, "", 200)).filter(Boolean) : d.thankYou.steps,

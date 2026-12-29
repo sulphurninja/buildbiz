@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, PageHeader, Section, StatusPill } from "@/components/admin/kit";
+import { VideoField } from "@/components/admin/video-field";
 import { useAdmin } from "@/components/admin/shell";
 import { PAGE_KEYS, paymentUrlFor, pixelFor, type PageKey } from "@/lib/site-config";
 
@@ -66,6 +67,7 @@ export default function LandingPages() {
                   <Field label="Sub-headline" htmlFor={`sub-${k}`}>
                     <Textarea id={`sub-${k}`} rows={3} value={p.subheadline} onChange={(e) => set({ subheadline: e.target.value })} />
                   </Field>
+                  <VideoField id={`video-${k}`} label="Hero video" value={p.videoUrl} onChange={(v) => set({ videoUrl: v })} emptyHint="Leave blank to show the hero image." />
                 </div>
               </Section>
 

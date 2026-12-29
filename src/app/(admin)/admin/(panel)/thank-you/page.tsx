@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, PageHeader, Section } from "@/components/admin/kit";
 import { useAdmin } from "@/components/admin/shell";
+import { VideoField } from "@/components/admin/video-field";
 
 export default function ThankYouSettings() {
   const { draft, update } = useAdmin();
@@ -52,6 +53,10 @@ export default function ThankYouSettings() {
             <Textarea id="ty-message" rows={3} value={t.message} onChange={(e) => update((d) => void (d.thankYou.message = e.target.value))} />
           </Field>
         </div>
+      </Section>
+
+      <Section title="Video" description="A short welcome video shown above the Join button.">
+        <VideoField id="ty-video" label="Thank-you video" value={t.videoUrl} onChange={(v) => update((d) => void (d.thankYou.videoUrl = v))} emptyHint="Leave blank for no video." />
       </Section>
 
       <Section title="What to do next" description="A short numbered list under the main card. One step per line.">

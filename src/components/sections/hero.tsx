@@ -6,6 +6,7 @@ import { site } from "@/content/site";
 import { CountdownBlocks } from "@/components/funnel/countdown";
 import { CtaButton } from "@/components/funnel/cta-button";
 import { useFunnel } from "@/components/funnel/funnel-provider";
+import { VimeoVideo } from "@/components/funnel/vimeo-video";
 import { Marked } from "@/components/funnel/marked";
 
 export function Hero() {
@@ -70,32 +71,36 @@ export function Hero() {
 
       {/* Media card — what you'll do, hands-on */}
       <div className="relative mx-auto max-w-4xl px-5 pb-16 pt-8 sm:px-8 animate-rise [animation-delay:400ms]">
-        <button
-          type="button"
-          onClick={() => openReserve("hero-video")}
-          aria-label="Watch what you'll build in the workshop"
-          className="group relative block w-full overflow-hidden rounded-3xl border border-gold/25 shadow-deep transition-transform duration-300 hover:-translate-y-1"
-        >
-          <Image
-            src="/owner-build.jpg"
-            alt="A business owner building his own dashboard, hands on the keyboard"
-            width={1600}
-            height={900}
-            priority
-            className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-          />
-          <span className="absolute inset-0 bg-gradient-to-t from-wine-ink/70 via-transparent to-transparent" />
-          <span className="absolute left-1/2 top-1/2 flex size-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-paper/95 text-wine-ink shadow-deep transition-transform duration-300 group-hover:scale-110">
-            <Play className="ml-1 size-8 fill-current" />
-          </span>
-          <span className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-2 p-5 text-left sm:p-6">
-            <span>
-              <span className="block font-display text-[1.15rem] font-bold text-paper sm:text-[1.3rem]">Watch: what you&apos;ll build in 2 nights</span>
-              <span className="mt-0.5 block text-[13px] text-paper/75">Your hands. Your laptop. Your system — we guide, you build.</span>
+        {page.videoUrl ? (
+          <VimeoVideo url={page.videoUrl} title="What you'll build in the workshop" className="rounded-3xl border border-gold/25 shadow-deep" />
+        ) : (
+          <button
+            type="button"
+            onClick={() => openReserve("hero-video")}
+            aria-label="Watch what you'll build in the workshop"
+            className="group relative block w-full overflow-hidden rounded-3xl border border-gold/25 shadow-deep transition-transform duration-300 hover:-translate-y-1"
+          >
+            <Image
+              src="/owner-build.jpg"
+              alt="A business owner building his own dashboard, hands on the keyboard"
+              width={1600}
+              height={900}
+              priority
+              className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+            />
+            <span className="absolute inset-0 bg-gradient-to-t from-wine-ink/70 via-transparent to-transparent" />
+            <span className="absolute left-1/2 top-1/2 flex size-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-paper/95 text-wine-ink shadow-deep transition-transform duration-300 group-hover:scale-110">
+              <Play className="ml-1 size-8 fill-current" />
             </span>
-            <span className="rounded-full bg-gold-bright px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-wine-ink">90 sec</span>
-          </span>
-        </button>
+            <span className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-2 p-5 text-left sm:p-6">
+              <span>
+                <span className="block font-display text-[1.15rem] font-bold text-paper sm:text-[1.3rem]">Watch: what you&apos;ll build in 2 nights</span>
+                <span className="mt-0.5 block text-[13px] text-paper/75">Your hands. Your laptop. Your system — we guide, you build.</span>
+              </span>
+              <span className="rounded-full bg-gold-bright px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-wine-ink">90 sec</span>
+            </span>
+          </button>
+        )}
       </div>
     </section>
   );

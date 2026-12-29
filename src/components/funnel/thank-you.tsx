@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { CalendarDays, CalendarPlus, Check, Clock, MonitorPlay } from "lucide-react";
 import { Logo } from "@/components/funnel/logo";
+import { VimeoVideo } from "@/components/funnel/vimeo-video";
 import { SocialLinks } from "@/components/funnel/social-links";
 import { MetaPixel, pixelTrack } from "@/components/funnel/meta-pixel";
 import { captureAttribution, track } from "@/lib/attribution";
@@ -89,6 +90,8 @@ export function ThankYou({ config }: { config: SiteConfig }) {
           </div>
           <h1 className="mt-6 font-display text-[28px] font-bold leading-tight text-balance sm:text-[34px]">{config.thankYou.heading}</h1>
           <p className="mx-auto mt-3 max-w-md text-[15.5px] leading-relaxed text-cream/70">{config.thankYou.message}</p>
+
+          <VimeoVideo url={config.thankYou.videoUrl} title="A message before the workshop" className="mt-7 rounded-2xl border border-line" />
 
           {groups.length > 0 && (
             <div className="mt-7 flex flex-col gap-3">
