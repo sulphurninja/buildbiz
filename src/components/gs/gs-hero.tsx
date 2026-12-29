@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Armchair, CalendarDays, Clock3 } from "lucide-react";
 import { site } from "@/content/site";
+import { t } from "@/content/dynamic";
 import { useFunnel } from "@/components/funnel/funnel-provider";
 import { VimeoVideo } from "@/components/funnel/vimeo-video";
 import { Marked } from "@/components/funnel/marked";
@@ -34,7 +35,7 @@ export function GsHero() {
             <Marked text={page.headline} mark={(s, i) => <span key={i} className="text-[#1e40af]">{s}</span>} />
           </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-black/60">
-            {page.subheadline}
+            {t(page.subheadline)}
           </p>
 
           <div className="mt-7 grid max-w-xl grid-cols-2 gap-4">

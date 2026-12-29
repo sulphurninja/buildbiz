@@ -3,6 +3,7 @@ import Image from "next/image";
 import { ArrowRight, Briefcase, Building2, Factory, GraduationCap, HeartPulse, Hotel, Store, Truck } from "lucide-react";
 import { cn } from "cn";
 import { site } from "@/content/site";
+import { t } from "@/content/dynamic";
 import { brands, eventVideos, industriesTransform, methodology, sixWays, useCases, whoFor, type IndustryIcon } from "@/content/showcase";
 import { SxCarousel } from "@/components/showcase/carousel";
 import { SxCheck, SxHeading, SxNum, SxSection, type SxTone } from "@/components/showcase/kit";
@@ -120,7 +121,7 @@ export function SxUseCases({ cta, tone = "alt", id = "use-cases" }: Common) {
 export function SxSixWays({ cta, tone = "plain", id = "six-ways" }: Common) {
   return (
     <SxSection id={id} tone={tone}>
-      <SxHeading title={sixWays.title} />
+      <SxHeading title={t(sixWays.title)} />
       <div className="mt-12 grid gap-5 md:grid-cols-2 lg:gap-7">
         {sixWays.items.map((w, i) => (
           <article key={w.title} className="flex flex-col rounded-2xl border border-(--sx-line) bg-(--sx-card) p-6 shadow-[0_10px_34px_-20px_rgb(0_0_0/0.3)] sm:p-8">
@@ -128,7 +129,7 @@ export function SxSixWays({ cta, tone = "plain", id = "six-ways" }: Common) {
               <SxNum n={i + 1} />
               <span>{w.title}</span>
             </h3>
-            <p className="mt-5 text-[16px] font-bold">{w.intro}</p>
+            <p className="mt-5 text-[16px] font-bold">{t(w.intro)}</p>
             <ul className={cn("mt-4", "inline" in w && w.inline ? "flex flex-wrap gap-x-5 gap-y-3" : "space-y-3")}>
               {w.points.map((p) => (
                 <li key={p} className="flex items-center gap-3 text-[16px]">

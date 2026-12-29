@@ -1,4 +1,5 @@
 import { site } from "@/content/site";
+import { t } from "@/content/dynamic";
 import { Reveal } from "@/components/funnel/reveal";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { CtaBlock } from "@/components/funnel/cta-button";
@@ -23,7 +24,7 @@ export function Faq() {
               <AccordionTrigger className="py-5 text-left font-display text-[1.3rem] font-bold leading-snug text-cream hover:no-underline [&>svg]:size-5 [&>svg]:text-gold">
                 {f.q}
               </AccordionTrigger>
-              <AccordionContent className="pb-5 text-[15px] leading-relaxed text-cream/65">{f.a}</AccordionContent>
+              <AccordionContent className="pb-5 text-[15px] leading-relaxed text-cream/65">{t(f.a)}</AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>

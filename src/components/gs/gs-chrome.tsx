@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { ArrowRight } from "lucide-react";
 import { site } from "@/content/site";
+import { dur } from "@/content/dynamic";
 import { SocialLinks } from "@/components/funnel/social-links";
 import { useFunnel } from "@/components/funnel/funnel-provider";
 
@@ -11,7 +12,7 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 /** Red announcement marquee strip. */
 export function GsTopStrip() {
   const messages = [
-    `2 live nights · ${site.event.dateLabel}`,
+    `${dur().liveNights} · ${site.event.dateLabel}`,
     `${inr(site.event.priceOriginal)} → ₹${site.event.price} today`,
     "6 systems built live on Zoom",
     `Only ${site.event.seatsInitial} seats this batch`,

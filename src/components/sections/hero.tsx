@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Lock, MessageCircle, Play } from "lucide-react";
 import { site } from "@/content/site";
+import { dur, t } from "@/content/dynamic";
 import { CountdownBlocks } from "@/components/funnel/countdown";
 import { CtaButton } from "@/components/funnel/cta-button";
 import { useFunnel } from "@/components/funnel/funnel-provider";
@@ -27,7 +28,7 @@ export function Hero() {
             Live · {site.event.dateLabel} · {site.event.timeLabel} · Zoom
           </span>
           <span className="inline-flex items-center rounded-full border border-line bg-wine-2 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-cream/80 shadow-deep">
-            {page.badge}
+            {t(page.badge)}
           </span>
         </div>
 
@@ -37,7 +38,7 @@ export function Hero() {
         </h1>
 
         <p className="mt-6 max-w-xl text-[16px] leading-relaxed text-pretty text-cream/70 animate-rise [animation-delay:160ms] sm:text-[17.5px]">
-          {page.subheadline}
+          {t(page.subheadline)}
         </p>
 
         {/* Offer + CTA */}
@@ -45,7 +46,7 @@ export function Hero() {
           <div className="flex items-end gap-2.5">
             <span className="pb-1 text-[15px] font-medium text-cream/40 line-through">₹{site.event.priceOriginal.toLocaleString("en-IN")}</span>
             <span className="font-display text-[3.2rem] font-bold leading-none text-gradient-gold">₹{site.event.price}</span>
-            <span className="pb-1.5 text-[13.5px] font-medium text-cream/50">{site.event.gstNote} · both days</span>
+            <span className="pb-1.5 text-[13.5px] font-medium text-cream/50">{site.event.gstNote} · {dur().allDays}</span>
           </div>
           <CtaButton source="hero" size="xl">
             Yes! Steal the system — reserve my seat
@@ -94,7 +95,7 @@ export function Hero() {
             </span>
             <span className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-2 p-5 text-left sm:p-6">
               <span>
-                <span className="block font-display text-[1.15rem] font-bold text-paper sm:text-[1.3rem]">Watch: what you&apos;ll build in 2 nights</span>
+                <span className="block font-display text-[1.15rem] font-bold text-paper sm:text-[1.3rem]">Watch: what you&apos;ll build in {dur().nights}</span>
                 <span className="mt-0.5 block text-[13px] text-paper/75">Your hands. Your laptop. Your system — we guide, you build.</span>
               </span>
               <span className="rounded-full bg-gold-bright px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-wine-ink">90 sec</span>

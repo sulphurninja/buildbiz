@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Image from "next/image";
 import { site } from "@/content/site";
+import { agendaMeta, dur, t } from "@/content/dynamic";
 import { GsCta } from "@/components/gs/gs-chrome";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -62,10 +63,10 @@ export function GsSchedule() {
           <div>
             <Eyebrow>Your Schedule</Eyebrow>
             <h2 className="gs-head mt-2 text-[26px] font-bold sm:text-[32px]">
-              6 Systems. 2 Live Nights. Your Business Operating System
+              6 Systems. {dur().n} Live {dur().n === 1 ? "Night" : "Nights"}. Your Business Operating System
             </h2>
             <p className="mt-2 text-sm text-black/55">
-              Both nights live on {site.event.platform} · {site.event.timeLabel} · built by you, with us beside you.
+              {dur().cap(dur().liveNights)} on {site.event.platform} · {site.event.timeLabel} · built by you, with us beside you.
             </p>
           </div>
           <Image
@@ -82,7 +83,7 @@ export function GsSchedule() {
             <div key={d.label} className="flex flex-col rounded-xl border border-black/10 bg-[#fdf8ee]">
               <div className="border-b border-black/10 px-6 py-4">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-black/45">
-                  {d.label} · {d.date}
+                  {agendaMeta(di).label} · {agendaMeta(di).date}
                 </p>
                 <h3 className="gs-head mt-1.5 text-xl font-bold">{d.theme}</h3>
               </div>
@@ -302,7 +303,7 @@ export function GsPricing() {
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">Register if</p>
               <ul className="mt-3 space-y-2">
-                {site.registerIf.map((r) => (
+                {site.registerIf.map(t).map((r) => (
                   <li key={r} className="flex gap-2 text-[13px] leading-relaxed text-white/75">
                     <span className="text-[#4ade80]">✓</span> {r}
                   </li>
@@ -312,7 +313,7 @@ export function GsPricing() {
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">Don&apos;t register if</p>
               <ul className="mt-3 space-y-2">
-                {site.dontRegisterIf.map((r) => (
+                {site.dontRegisterIf.map(t).map((r) => (
                   <li key={r} className="flex gap-2 text-[13px] leading-relaxed text-white/50">
                     <span className="text-[#f87171]">✕</span> {r}
                   </li>
@@ -326,8 +327,8 @@ export function GsPricing() {
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">What ₹{site.event.price} gets you</p>
           <ul className="mt-4 space-y-3">
             {[
-              "All 6 systems — built live, by you, over 2 nights",
-              "Both nights live on Zoom with Dr. Amit Moga",
+              `All 6 systems — built live, by you, over ${dur().nights}`,
+              `${dur().cap(dur().liveNights)} on ${site.event.platform} with Dr. Amit Moga`,
               `${inr(site.event.bonusValue)} bonus pack: blueprints, prompts, SOPs, live Q&A`,
               "No code. No IT team. No vendor dependency.",
             ].map((x) => (
@@ -362,7 +363,7 @@ export function GsWhyCheap() {
           <Eyebrow>Why ₹{site.event.price}</Eyebrow>
           <h2 className="gs-head mt-2 text-[26px] font-bold sm:text-[32px]">Why Just ₹{site.event.price}? Simple.</h2>
           <p className="mt-5 text-[14px] leading-relaxed text-black/65">
-            Free seats don&apos;t show up — and they never build. A tiny commitment fills both nights with owners who
+            Free seats don&apos;t show up — and they never build. A tiny commitment fills {dur().n === 1 ? "the room" : dur().allNights} with owners who
             open the laptop and do the work. That&apos;s the room you want to build your system in.
           </p>
           <blockquote className="mt-5 border-l-4 border-[#1e40af] pl-5 text-[15px] font-medium italic leading-relaxed text-black/75">

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { DM_Sans } from "next/font/google";
+import { t } from "@/content/dynamic";
 import { getSiteConfig } from "@/lib/admin/config";
+import { applyConfig } from "@/lib/site-config";
 import { site } from "@/content/site";
 import { shareImage } from "@/content/site-url";
 
@@ -12,7 +14,9 @@ const dmSans = DM_Sans({
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = await getSiteConfig();
-  const { seoTitle: title, seoDescription: description } = config.pages.v3;
+  applyConfig(config);
+  const title = t(config.pages.v3.seoTitle);
+  const description = t(config.pages.v3.seoDescription);
   return {
     title: { absolute: title },
     description,

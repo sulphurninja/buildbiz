@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, Poppins } from "next/font/google";
+import { t } from "@/content/dynamic";
 import { getSiteConfig } from "@/lib/admin/config";
+import { applyConfig } from "@/lib/site-config";
 import { shareImage } from "@/content/site-url";
 import { site } from "@/content/site";
 
@@ -18,7 +20,9 @@ const poppins = Poppins({
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = await getSiteConfig();
-  const { seoTitle: title, seoDescription: description } = config.pages.v2;
+  applyConfig(config);
+  const title = t(config.pages.v2.seoTitle);
+  const description = t(config.pages.v2.seoDescription);
   return {
     title: { absolute: title },
     description,

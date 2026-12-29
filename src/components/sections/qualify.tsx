@@ -1,5 +1,6 @@
 import { Check, X } from "lucide-react";
 import { site } from "@/content/site";
+import { t } from "@/content/dynamic";
 import { Reveal } from "@/components/funnel/reveal";
 import { CtaBlock } from "@/components/funnel/cta-button";
 import { Em, Section, SectionHeading } from "@/components/sections/section-heading";
@@ -20,7 +21,7 @@ export function Qualify() {
         <Reveal className="rounded-3xl border border-gold/45 bg-gold-soft p-7">
           <p className="eyebrow text-gold">✦ Register if —</p>
           <ul className="mt-5 space-y-3.5">
-            {site.registerIf.map((r) => (
+            {site.registerIf.map(t).map((r) => (
               <li key={r} className="flex items-start gap-3 text-[15.5px] leading-snug text-cream">
                 <Check className="mt-0.5 size-4 shrink-0 text-gold" strokeWidth={3} />
                 {r}
@@ -31,7 +32,7 @@ export function Qualify() {
         <Reveal delay={100} className="rounded-3xl border border-line bg-wine-2/50 p-7">
           <p className="eyebrow text-flame">✕ Do not register if —</p>
           <ul className="mt-5 space-y-3.5">
-            {site.dontRegisterIf.map((r) => (
+            {site.dontRegisterIf.map(t).map((r) => (
               <li key={r} className="flex items-start gap-3 text-[15.5px] leading-snug text-cream/60">
                 <X className="mt-0.5 size-4 shrink-0 text-flame" strokeWidth={3} />
                 {r}

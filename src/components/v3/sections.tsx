@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { CalendarDays, Clock, MonitorPlay, X } from "lucide-react";
 import { site } from "@/content/site";
+import { agendaMeta, dur, t } from "@/content/dynamic";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { SxCheck, SxHeading, SxSection } from "@/components/showcase/kit";
 import { inr } from "@/lib/utils";
@@ -17,7 +18,7 @@ const bonusTotal = site.bonuses.reduce((sum, b) => sum + b.value, 0);
 export function V3Hero({ page }: { page: PageConfig }) {
   const facts = [
     { icon: CalendarDays, label: "Date", value: `${site.event.dateLabel} (${site.event.dayLabel})` },
-    { icon: Clock, label: "Time", value: `${site.event.timeLabel} · both nights` },
+    { icon: Clock, label: "Time", value: `${site.event.timeLabel} · ${dur().allNights}` },
     { icon: MonitorPlay, label: "Venue", value: `Live on ${site.event.platform} — join from anywhere` },
   ];
   return (
@@ -25,13 +26,13 @@ export function V3Hero({ page }: { page: PageConfig }) {
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-10 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:pb-24 lg:pt-16">
         <div className="text-center lg:text-left">
           <p className="inline-flex rounded-full bg-[#2f4ad9]/10 px-4 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em] text-[#2f4ad9]">
-            {page.badge}
+            {t(page.badge)}
           </p>
           <h1 className="sx-font mt-5 text-[34px] font-extrabold leading-[1.08] tracking-tight text-balance sm:text-[48px] lg:text-[56px]">
             <Marked text={page.headline} mark={(s, i) => <span key={i} className="text-[#2f4ad9]">{s}</span>} />
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-neutral-600 sm:text-[19px] lg:mx-0">
-            {page.subheadline}
+            {t(page.subheadline)}
           </p>
 
           <ul className="mx-auto mt-7 max-w-md space-y-3 text-left lg:mx-0">
@@ -47,7 +48,7 @@ export function V3Hero({ page }: { page: PageConfig }) {
           <p className="mt-7 flex items-baseline justify-center gap-3 lg:justify-start">
             <span className="text-[20px] text-neutral-400 line-through">{inr(site.event.priceOriginal)}</span>
             <span className="sx-font text-[40px] font-extrabold leading-none">{inr(site.event.price)}</span>
-            <span className="text-[15px] text-neutral-500">{site.event.gstNote} · both nights</span>
+            <span className="text-[15px] text-neutral-500">{site.event.gstNote} · {dur().allNights}</span>
           </p>
           <div className="mt-6 flex flex-col items-center gap-3 lg:items-start">
             <V3Cta source="v3-hero" />
@@ -78,13 +79,13 @@ export function V3Hero({ page }: { page: PageConfig }) {
 export function V3Agenda() {
   return (
     <SxSection id="agenda" tone="alt">
-      <SxHeading title="2-Night Implementation Agenda" lead="Two evenings. Six working systems. You build along with us, live." />
+      <SxHeading title={`${dur().nightAdj} Implementation Agenda`} lead={`${dur().cap(dur().wordEvenings)}. Six working systems. You build along with us, live.`} />
       <div className="mt-12 grid gap-6 md:grid-cols-2">
-        {site.days.map((d) => (
+        {site.days.map((d, di) => (
           <article key={d.label} className="overflow-hidden rounded-3xl border border-[#e4e7ee] bg-white">
             <div className="bg-[#101c4a] px-6 py-5 text-white">
               <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-[#7dd3fc]">
-                {d.label} · {d.date}
+                {agendaMeta(di).label} · {agendaMeta(di).date}
               </p>
               <h3 className="sx-font mt-1.5 text-[21px] font-bold leading-snug">{d.theme}</h3>
             </div>
@@ -208,7 +209,7 @@ export function V3Mentor() {
 
 export function V3Pricing() {
   const includes = [
-    `Both live nights — ${site.event.dateLabel}, ${site.event.timeLabel}`,
+    `${dur().cap(dur().liveNights)} — ${site.event.dateLabel}, ${site.event.timeLabel}`,
     "6 working AI systems, built with you on screen",
     "The BUILD → AUTOMATE → SYSTEMIZE → SCALE playbook",
     `${site.bonuses.length} bonuses worth ${inr(bonusTotal)}`,
@@ -216,7 +217,7 @@ export function V3Pricing() {
   ];
   return (
     <SxSection id="pricing" tone="alt">
-      <SxHeading title="Reserve Your Seat" lead="One pass. Both nights. Everything included." />
+      <SxHeading title="Reserve Your Seat" lead={`One pass. ${dur().cap(dur().allNights)}. Everything included.`} />
       <div className="mx-auto mt-12 max-w-xl overflow-hidden rounded-3xl border-2 border-[#2f4ad9] bg-white shadow-[0_30px_60px_-30px_#2f4ad9]">
         <p className="bg-[#2f4ad9] py-2.5 text-center text-[13px] font-bold uppercase tracking-[0.16em] text-white">Early bird · this batch only</p>
         <div className="p-7 sm:p-9">
@@ -310,7 +311,7 @@ export function V3OnlyQuestion() {
           Will you build your AI systems this month — or watch a competitor do it first?
         </h2>
         <ul className="mx-auto mt-8 grid max-w-2xl gap-3 text-left sm:grid-cols-2">
-          {["Every month without systems costs you leads", "Your team's repetitive work isn't going away", "Tools alone won't fix it — architecture will", `It's 2 evenings and ${inr(site.event.price)}`].map((l) => (
+          {["Every month without systems costs you leads", "Your team's repetitive work isn't going away", "Tools alone won't fix it — architecture will", `It's ${dur().evenings} and ${inr(site.event.price)}`].map((l) => (
             <li key={l} className="flex items-start gap-3 rounded-xl bg-white/5 px-4 py-3 text-[15.5px]">
               <SxCheck className="mt-0.5" />
               {l}
@@ -336,7 +337,7 @@ export function V3Faq() {
         {site.faq.map((f) => (
           <AccordionItem key={f.q} value={f.q} className="rounded-2xl border border-[#e4e7ee] bg-white px-5 last:border-b">
             <AccordionTrigger className="sx-font py-5 text-[17px] font-bold hover:no-underline">{f.q}</AccordionTrigger>
-            <AccordionContent className="pb-5 text-[15.5px] leading-relaxed text-neutral-600">{f.a}</AccordionContent>
+            <AccordionContent className="pb-5 text-[15.5px] leading-relaxed text-neutral-600">{t(f.a)}</AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>

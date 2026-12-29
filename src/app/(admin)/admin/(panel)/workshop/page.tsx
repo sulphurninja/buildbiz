@@ -23,7 +23,7 @@ export default function WorkshopSettings() {
     <>
       <PageHeader title="Workshop" description="One workshop, shown on all three landing pages. Change the date here and every page, countdown and the thank-you page follow." />
 
-      <Section title="Date & time" description="The countdown on every page runs to this moment. The labels below update on their own when you change it.">
+      <Section title="Date & time" description="The countdown on every page runs to this moment. The labels below, and every “2 nights” or “both days” on the pages, update on their own when you change it.">
         <div className="space-y-5">
           <Field label="Starts on">
             <DateTimePicker value={e.startsAt} onChange={(iso) => setSchedule(iso, days)} />

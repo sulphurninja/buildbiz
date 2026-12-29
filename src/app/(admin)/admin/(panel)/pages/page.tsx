@@ -53,7 +53,7 @@ export default function LandingPages() {
                 </Button>
               </div>
 
-              <Section title="Hero" description="The first thing visitors read. Put *asterisks* around words to highlight them.">
+              <Section title="Hero" description="The first thing visitors read. Put *asterisks* around words to highlight them. Write {nights}, {live_nights}, {days}, {date} or {time} and they fill in from the Workshop page.">
                 <div className="space-y-5">
                   {k !== "v2" && (
                     <Field label="Small label above the headline" htmlFor={`badge-${k}`}>

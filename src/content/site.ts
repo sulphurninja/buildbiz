@@ -263,20 +263,20 @@ export const site = {
     "You're generating revenue but stuck being the bottleneck",
     "You've tried tools or vendors and still have no working system",
     "You're ready to build, not just learn",
-    "You can commit to both nights — 13th & 14th October, 9:00 PM",
+    "You can commit to {all_nights} — {date}, {time}",
   ],
   dontRegisterIf: [
     "You're a solo operator or freelancer with no team",
     "You're still building your first revenue",
     "You want motivation, not execution",
     "You're not ready to implement now",
-    "You cannot attend both days fully",
+    "You cannot attend {all_days} fully",
   ],
 
   faq: [
     {
       q: "When exactly is the workshop?",
-      a: "Tuesday 13th & Wednesday 14th October, 9:00 PM IST, live on Zoom — both days included in your ₹51 seat. Your joining link is sent on WhatsApp immediately after you register.",
+      a: "{date} ({weekdays}), {time}, live on {platform} — {all_days} included in your ₹{price} seat. Your joining link is sent on WhatsApp immediately after you register.",
     },
     {
       q: "I'm not technical. Can I really build this?",
@@ -284,7 +284,7 @@ export const site = {
     },
     {
       q: "I've attended workshops before. Why is this different?",
-      a: "You will build, not listen. By the end of Day 1 you have a working HR and Ops system. By Day 2 your full Business OS is live. You leave with systems, not notes.",
+      a: "You will build, not listen. You start with a working HR and Ops system, and by the end your full Business OS is live. You leave with systems, not notes.",
     },
     {
       q: "Will this work for my industry?",

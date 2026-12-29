@@ -60,7 +60,7 @@ export const useCases = {
 } as const;
 
 export const sixWays = {
-  title: "6 Ways AI Will Change How Your Business Runs — In 2 Nights",
+  title: "6 Ways AI Will Change How Your Business Runs — In {nights}",
   items: [
     {
       title: "Become the most advanced business in your industry",
@@ -77,7 +77,7 @@ export const sixWays = {
     },
     {
       title: "Build tools your competitors haven't thought of",
-      intro: "Across the two nights, you'll see how to build:",
+      intro: "Across {all_nights}, you'll see how to build:",
       points: ["Quote & pricing calculators", "Customer portals", "Internal dashboards", "Niche tools for your industry"],
       outro: "Your competitors will still be figuring out ChatGPT prompts.",
     },

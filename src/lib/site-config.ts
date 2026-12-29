@@ -86,9 +86,9 @@ export const defaultConfig: SiteConfig = {
       path: "/workshop",
       badge: "🛠️ 100% hands-on · You build it",
       headline: "Steal the *Business Operating System* India's smartest founders use — *without being needed every day*",
-      subheadline: "In 2 live nights, you build it yourself — the AI system that runs your team, sales, ops & follow-ups. No code. No IT team. No vendor.",
+      subheadline: "In {live_nights}, you build it yourself — the AI system that runs your team, sales, ops & follow-ups. No code. No IT team. No vendor.",
       seoTitle: "BuildBiz AI: Steal the Business Operating System India's Smartest Founders Use | Live Workshop",
-      seoDescription: "Live 2-day workshop where you build the AI system that runs your team, sales, operations and follow-ups. No code. No IT team.",
+      seoDescription: "Live {n}-day workshop where you build the AI system that runs your team, sales, operations and follow-ups. No code. No IT team.",
       videoUrl: "",
       pixelId: "",
       paymentUrl: "",
@@ -98,9 +98,9 @@ export const defaultConfig: SiteConfig = {
       path: "/workshop/v2",
       badge: "",
       headline: "The Business Operating System Workshop",
-      subheadline: "In 2 live nights, you build the AI system that runs your team, sales, ops & follow-ups — yourself. No code. No IT team. No vendor.",
+      subheadline: "In {live_nights}, you build the AI system that runs your team, sales, ops & follow-ups — yourself. No code. No IT team. No vendor.",
       seoTitle: "The Business Operating System Workshop — BuildBiz AI",
-      seoDescription: "2 live nights. 6 working systems. Build the AI operating system that runs your team, sales, ops & follow-ups.",
+      seoDescription: "{live_nights}. 6 working systems. Build the AI operating system that runs your team, sales, ops & follow-ups.",
       videoUrl: "",
       pixelId: "",
       paymentUrl: "",
@@ -108,11 +108,11 @@ export const defaultConfig: SiteConfig = {
     v3: {
       name: "Workshop · Page 3",
       path: "/workshop/v3",
-      badge: "2-Night Live AI Workshop · On Zoom",
+      badge: "{n}-Night Live AI Workshop · On {platform}",
       headline: "If AI Isn't Running Part of Your Business in 2026, *You're Already Behind*",
-      subheadline: "In 2 nights, build the AI systems that run your team, sales, follow-ups and reports — with no code, no IT team and no vendor.",
+      subheadline: "In {nights}, build the AI systems that run your team, sales, follow-ups and reports — with no code, no IT team and no vendor.",
       seoTitle: "If AI Isn't Running Your Business in 2026, You're Behind — BuildBiz AI Live Workshop",
-      seoDescription: "2 live nights on Zoom. BUILD → AUTOMATE → SYSTEMIZE → SCALE: build the AI systems that run your sales, team and follow-ups.",
+      seoDescription: "{live_nights} on {platform}. BUILD → AUTOMATE → SYSTEMIZE → SCALE: build the AI systems that run your sales, team and follow-ups.",
       videoUrl: "",
       pixelId: "",
       paymentUrl: "",
@@ -127,12 +127,24 @@ export const defaultConfig: SiteConfig = {
     videoUrl: "",
     whatsappGroups: [{ label: "Join the workshop WhatsApp group", url: "" }],
     supportWhatsapp: "",
-    steps: ["Join the WhatsApp group (button above)", "Block both nights in your calendar", "Come with one process you want to automate"],
+    steps: ["Join the WhatsApp group (button above)", "Block {all_nights} in your calendar", "Come with one process you want to automate"],
   },
   updatedAt: "",
 };
 
-const str = (v: unknown, fallback: string, max = 600) => (typeof v === "string" ? v.slice(0, max) : fallback);
+/** Earlier default wording with the length written out. Saved copies are upgraded to the token form so they follow "Runs for". */
+const UPGRADES: Record<string, string> = {
+  "In 2 live nights, you build it yourself — the AI system that runs your team, sales, ops & follow-ups. No code. No IT team. No vendor.": "In {live_nights}, you build it yourself — the AI system that runs your team, sales, ops & follow-ups. No code. No IT team. No vendor.",
+  "Live 2-day workshop where you build the AI system that runs your team, sales, operations and follow-ups. No code. No IT team.": "Live {n}-day workshop where you build the AI system that runs your team, sales, operations and follow-ups. No code. No IT team.",
+  "In 2 live nights, you build the AI system that runs your team, sales, ops & follow-ups — yourself. No code. No IT team. No vendor.": "In {live_nights}, you build the AI system that runs your team, sales, ops & follow-ups — yourself. No code. No IT team. No vendor.",
+  "2 live nights. 6 working systems. Build the AI operating system that runs your team, sales, ops & follow-ups.": "{live_nights}. 6 working systems. Build the AI operating system that runs your team, sales, ops & follow-ups.",
+  "2-Night Live AI Workshop · On Zoom": "{n}-Night Live AI Workshop · On {platform}",
+  "In 2 nights, build the AI systems that run your team, sales, follow-ups and reports — with no code, no IT team and no vendor.": "In {nights}, build the AI systems that run your team, sales, follow-ups and reports — with no code, no IT team and no vendor.",
+  "2 live nights on Zoom. BUILD → AUTOMATE → SYSTEMIZE → SCALE: build the AI systems that run your sales, team and follow-ups.": "{live_nights} on {platform}. BUILD → AUTOMATE → SYSTEMIZE → SCALE: build the AI systems that run your sales, team and follow-ups.",
+  "Block both nights in your calendar": "Block {all_nights} in your calendar",
+};
+
+const str = (v: unknown, fallback: string, max = 600) => (typeof v === "string" ? (UPGRADES[v] ?? v).slice(0, max) : fallback);
 const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : fallback);
 const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 

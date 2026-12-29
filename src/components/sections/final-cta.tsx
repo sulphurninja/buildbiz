@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Lock, MessageCircle } from "lucide-react";
 import { site } from "@/content/site";
+import { dur } from "@/content/dynamic";
 import { Reveal } from "@/components/funnel/reveal";
 import { CountdownBlocks } from "@/components/funnel/countdown";
 import { CtaButton, CtaMeta } from "@/components/funnel/cta-button";
@@ -26,10 +27,10 @@ export function FinalCta() {
         <Reveal>
           <p className="eyebrow text-gold">The only question left</p>
           <h2 className="mt-4 font-display text-[2.3rem] font-bold leading-[1.08] text-balance text-cream sm:text-[3rem] lg:text-[3.5rem]">
-            You can keep being the system. <em className="font-accent italic font-normal text-gold [font-size:1.06em]">Or you can build one. In 2 days.</em>
+            You can keep being the system. <em className="font-accent italic font-normal text-gold [font-size:1.06em]">Or you can build one. In {dur().days}.</em>
           </h2>
           <p className="mx-auto mt-6 max-w-xl text-[16px] leading-relaxed text-cream/70 sm:text-[17px]">
-            You didn&apos;t start this business to answer WhatsApp at 11 PM. You started it to be free. That freedom is two days away —{" "}
+            You didn&apos;t start this business to answer WhatsApp at 11 PM. You started it to be free. That freedom is {dur().wordDays} away —{" "}
             <strong className="font-semibold text-cream">built by you, with us beside you.</strong>
           </p>
         </Reveal>

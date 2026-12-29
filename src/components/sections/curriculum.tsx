@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { site } from "@/content/site";
+import { agendaMeta, dur } from "@/content/dynamic";
 import { Reveal } from "@/components/funnel/reveal";
 import { CtaBlock } from "@/components/funnel/cta-button";
 import { Em, Section, SectionHeading } from "@/components/sections/section-heading";
@@ -11,7 +12,7 @@ export function Curriculum() {
         eyebrow="What you build — with your own hands"
         title={
           <>
-            Two days. Six systems. <Em>One business that runs without you.</Em>
+            {dur().cap(dur().wordDays)}. Six systems. <Em>One business that runs without you.</Em>
           </>
         }
         lead={
@@ -38,8 +39,8 @@ export function Curriculum() {
         {site.days.map((d, di) => (
           <Reveal key={d.label} delay={di * 100} className="rounded-3xl border border-line bg-wine-2/70 p-7">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-full bg-gold px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-paper">{d.label}</span>
-              <span className="text-[13px] font-medium text-cream/55">{d.date}</span>
+              <span className="rounded-full bg-gold px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-paper">{agendaMeta(di).label}</span>
+              <span className="text-[13px] font-medium text-cream/55">{agendaMeta(di).date}</span>
             </div>
             <h3 className="mt-3 font-display text-[1.4rem] font-bold leading-tight text-cream">{d.theme}</h3>
             <ol className="mt-5 space-y-4">

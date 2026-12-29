@@ -1,5 +1,6 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { site } from "@/content/site";
+import { t } from "@/content/dynamic";
 
 export function GsFaq() {
   return (
@@ -16,7 +17,7 @@ export function GsFaq() {
               <AccordionTrigger className="py-4 text-left text-[15px] font-semibold hover:no-underline">
                 {f.q}
               </AccordionTrigger>
-              <AccordionContent className="pb-4 text-[13px] leading-relaxed text-black/60">{f.a}</AccordionContent>
+              <AccordionContent className="pb-4 text-[13px] leading-relaxed text-black/60">{t(f.a)}</AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>

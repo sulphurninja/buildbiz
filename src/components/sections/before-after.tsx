@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Check, X } from "lucide-react";
 import { site } from "@/content/site";
+import { dur } from "@/content/dynamic";
 import { Reveal } from "@/components/funnel/reveal";
 import { CtaBlock } from "@/components/funnel/cta-button";
 import { Em, Section, SectionHeading } from "@/components/sections/section-heading";
@@ -27,7 +28,7 @@ export function BeforeAfter() {
             className="w-full rounded-3xl border border-gold/20 shadow-deep"
           />
           <p className="absolute bottom-4 left-1/2 w-max -translate-x-1/2 rounded-full border border-gold/30 bg-wine-deep/90 px-4 py-1.5 font-accent text-[15px] italic text-gold backdrop-blur">
-            Within weeks of Day 2
+            Within weeks of {dur().n === 1 ? "the workshop" : `Day ${dur().n}`}
           </p>
         </Reveal>
 
