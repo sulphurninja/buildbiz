@@ -4,6 +4,7 @@ import * as React from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "cn";
 import { useFunnel } from "@/components/funnel/funnel-provider";
+import { site } from "@/content/site";
 
 type Props = {
   children?: React.ReactNode;
@@ -46,7 +47,7 @@ export function CtaButton({ children, source, size = "lg", tone = "gold", classN
           className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-shine"
         />
       )}
-      <span className="relative text-balance">{children ?? "Reserve my seat @ ₹51"}</span>
+      <span className="relative text-balance">{children ?? `Reserve my seat @ ₹${site.event.price}`}</span>
       <ArrowRight className="relative size-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2.5} />
     </button>
   );
@@ -58,7 +59,7 @@ export function CtaMeta({ className }: { className?: string }) {
   return (
     <p className={cn("flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] text-cream/60", className)}>
       <span>
-        📅 <span className="font-semibold text-cream">13th & 14th October</span> · 9:00 PM · Live on Zoom
+        📅 <span className="font-semibold text-cream">{site.event.dateLabel}</span> · {site.event.timeLabel} · Live on {site.event.platform}
       </span>
       <span className="hidden h-3 w-px bg-cream/20 sm:block" />
       <span className="inline-flex items-center gap-2">

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Armchair, CalendarDays, Clock3 } from "lucide-react";
 import { site } from "@/content/site";
 import { useFunnel } from "@/components/funnel/funnel-provider";
+import { Marked } from "@/components/funnel/marked";
 import { Logo } from "@/components/funnel/logo";
 import { CountdownInline } from "@/components/funnel/countdown";
 import { GsCta } from "@/components/gs/gs-chrome";
@@ -11,7 +12,7 @@ import { GsCta } from "@/components/gs/gs-chrome";
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 export function GsHero() {
-  const { seatsLeft } = useFunnel();
+  const { seatsLeft, page } = useFunnel();
   const totalChairs = 12;
 
   return (
@@ -29,11 +30,10 @@ export function GsHero() {
           </div>
 
           <h1 className="gs-head mt-7 text-[34px] font-bold leading-[1.15] sm:text-[42px]">
-            {site.event.title}
+            <Marked text={page.headline} mark={(s, i) => <span key={i} className="text-[#1e40af]">{s}</span>} />
           </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-black/60">
-            In 2 live nights, you build the AI system that runs your team, sales, ops &amp; follow-ups — yourself. No
-            code. No IT team. No vendor.
+            {page.subheadline}
           </p>
 
           <div className="mt-7 grid max-w-xl grid-cols-2 gap-4">

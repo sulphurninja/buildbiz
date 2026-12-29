@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { ArrowRight } from "lucide-react";
 import { site } from "@/content/site";
+import { SocialLinks } from "@/components/funnel/social-links";
 import { useFunnel } from "@/components/funnel/funnel-provider";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -89,6 +90,7 @@ export function GsFooter() {
       <div className="mx-auto max-w-6xl px-5 text-center sm:px-8">
         <p className="gs-head text-sm font-bold">{site.brand.name}</p>
         <p className="mt-1 text-xs text-black/50">{site.brand.tagline} · {site.event.dateLabel} · {site.event.timeLabel} · Live on {site.event.platform}</p>
+        <SocialLinks className="mt-4 text-black" />
         <p className="mt-3 text-[11px] text-black/35">© {site.brand.company}. All rights reserved.</p>
       </div>
     </footer>

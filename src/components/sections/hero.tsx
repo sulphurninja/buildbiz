@@ -6,9 +6,10 @@ import { site } from "@/content/site";
 import { CountdownBlocks } from "@/components/funnel/countdown";
 import { CtaButton } from "@/components/funnel/cta-button";
 import { useFunnel } from "@/components/funnel/funnel-provider";
+import { Marked } from "@/components/funnel/marked";
 
 export function Hero() {
-  const { seatsLeft, openReserve } = useFunnel();
+  const { seatsLeft, openReserve, page } = useFunnel();
   return (
     <section id="top" className="relative overflow-hidden">
       <div
@@ -25,19 +26,17 @@ export function Hero() {
             Live · {site.event.dateLabel} · {site.event.timeLabel} · Zoom
           </span>
           <span className="inline-flex items-center rounded-full border border-line bg-wine-2 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-cream/80 shadow-deep">
-            🛠️ 100% hands-on · You build it
+            {page.badge}
           </span>
         </div>
 
         {/* Headline */}
         <h1 className="mt-8 font-display text-[2.5rem] font-bold leading-[1.04] text-balance text-cream animate-rise [animation-delay:80ms] sm:text-[3.3rem] lg:text-[3.9rem]">
-          Steal the <em className="font-accent italic font-normal text-gold [font-size:1.06em]">Business Operating System</em> India&apos;s smartest founders use —{" "}
-          <em className="font-accent italic font-normal text-gold [font-size:1.06em]">without being needed every day</em>
+          <Marked text={page.headline} mark={(s, i) => <em key={i} className="font-accent italic font-normal text-gold [font-size:1.06em]">{s}</em>} />
         </h1>
 
         <p className="mt-6 max-w-xl text-[16px] leading-relaxed text-pretty text-cream/70 animate-rise [animation-delay:160ms] sm:text-[17.5px]">
-          In 2 live nights, <strong className="font-semibold text-cream">you build it yourself</strong> — the AI system that runs your team, sales, ops & follow-ups. No code. No
-          IT team. No vendor.
+          {page.subheadline}
         </p>
 
         {/* Offer + CTA */}

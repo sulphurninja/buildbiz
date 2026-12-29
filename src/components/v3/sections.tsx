@@ -4,13 +4,16 @@ import { site } from "@/content/site";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { SxCheck, SxHeading, SxSection } from "@/components/showcase/kit";
 import { inr } from "@/lib/utils";
+import { SocialLinks } from "@/components/funnel/social-links";
+import { Marked } from "@/components/funnel/marked";
+import type { PageConfig } from "@/lib/site-config";
 import { V3Cta, V3CtaMeta, V3CountdownTiles } from "@/components/v3/chrome";
 
 const bonusTotal = site.bonuses.reduce((sum, b) => sum + b.value, 0);
 
 /* ------------------------------------------------------------------ */
 
-export function V3Hero() {
+export function V3Hero({ page }: { page: PageConfig }) {
   const facts = [
     { icon: CalendarDays, label: "Date", value: `${site.event.dateLabel} (${site.event.dayLabel})` },
     { icon: Clock, label: "Time", value: `${site.event.timeLabel} · both nights` },
@@ -21,13 +24,13 @@ export function V3Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-10 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:pb-24 lg:pt-16">
         <div className="text-center lg:text-left">
           <p className="inline-flex rounded-full bg-[#2f4ad9]/10 px-4 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em] text-[#2f4ad9]">
-            2-Night Live AI Workshop · On {site.event.platform}
+            {page.badge}
           </p>
           <h1 className="sx-font mt-5 text-[34px] font-extrabold leading-[1.08] tracking-tight text-balance sm:text-[48px] lg:text-[56px]">
-            If AI Isn&apos;t Running Part of Your Business in 2026, <span className="text-[#2f4ad9]">You&apos;re Already Behind</span>
+            <Marked text={page.headline} mark={(s, i) => <span key={i} className="text-[#2f4ad9]">{s}</span>} />
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-neutral-600 sm:text-[19px] lg:mx-0">
-            In 2 nights, build the AI systems that run your team, sales, follow-ups and reports — with no code, no IT team and no vendor.
+            {page.subheadline}
           </p>
 
           <ul className="mx-auto mt-7 max-w-md space-y-3 text-left lg:mx-0">
@@ -359,6 +362,7 @@ export function V3Footer() {
       <div className="mx-auto max-w-6xl px-4 text-center sm:px-8">
         <p className="sx-font text-[18px] font-extrabold">{site.brand.name}</p>
         <p className="mt-1 text-[13px] font-semibold tracking-[0.12em] text-[#2f4ad9]">BUILD → AUTOMATE → SYSTEMIZE → SCALE</p>
+        <SocialLinks className="mt-4 text-[#0a0a0a]" />
         <p className="mt-3 text-[12px] text-neutral-400">© {site.brand.company}. All rights reserved.</p>
       </div>
     </footer>

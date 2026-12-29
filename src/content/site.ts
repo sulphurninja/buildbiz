@@ -14,6 +14,9 @@ export const site = {
   /** Where the "Reserve seat" form sends people after capturing details. Leave empty to only capture the lead. */
   checkoutUrl: process.env.NEXT_PUBLIC_CHECKOUT_URL ?? "",
 
+  /** Social profiles shown in page footers. Editable in the admin. */
+  socials: { facebook: "https://www.facebook.com/share/159QF8kt4qr/?mibextid=wwXIfr" as string, instagram: "https://www.instagram.com/buildbusinessai/" as string },
+
   event: {
     title: "The Business Operating System Workshop",
     kicker: "India's AI Business Systems Workshop",
