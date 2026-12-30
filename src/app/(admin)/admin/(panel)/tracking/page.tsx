@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CopyField, Field, PageHeader, Section, StatusPill } from "@/components/admin/kit";
 import { useAdmin } from "@/components/admin/shell";
-import { PAGE_KEYS, paymentUrlFor, pixelFor } from "@/lib/site-config";
+import { PAGE_KEYS, paymentUrlFor, pixelFor, thankYouPixel } from "@/lib/site-config";
 
 export default function Tracking() {
   const { draft, update, integrations } = useAdmin();
@@ -18,7 +18,7 @@ export default function Tracking() {
       <PageHeader title="Tracking & payment" description="Meta Pixels, the payment link behind every Register button, and the return address that brings buyers back with their campaign data." />
 
       <Section title="Meta Pixel" description="Each landing page can report to its own pixel. Pages without one use the default.">
-        <Field label="Default pixel ID" htmlFor="default-pixel" hint="Used by the thank-you page and any landing page without its own pixel.">
+        <Field label="Default pixel ID" htmlFor="default-pixel" hint="Used by any landing page without its own pixel.">
           <Input id="default-pixel" inputMode="numeric" placeholder="e.g. 1234567890123456" className="tabular max-w-sm font-mono" value={draft.tracking.defaultPixelId} onChange={(e) => update((d) => void (d.tracking.defaultPixelId = e.target.value.replace(/\D/g, "")))} />
         </Field>
         <div className="mt-6 overflow-hidden rounded-lg border">
@@ -45,6 +45,18 @@ export default function Tracking() {
                   </TableCell>
                 </TableRow>
               ))}
+              <TableRow>
+                <TableCell>
+                  <p className="font-medium">Thank-you page</p>
+                  <p className="font-mono text-xs text-muted-foreground">/thank-you</p>
+                </TableCell>
+                <TableCell>
+                  <Input aria-label="Pixel ID for the thank-you page" inputMode="numeric" placeholder="Buyer's landing page" className="tabular h-8 max-w-52 font-mono" value={draft.thankYou.pixelId} onChange={(e) => update((d) => void (d.thankYou.pixelId = e.target.value.replace(/\D/g, "")))} />
+                </TableCell>
+                <TableCell className="text-right">
+                  {draft.thankYou.pixelId ? <StatusPill tone="good">{draft.thankYou.pixelId}</StatusPill> : thankYouPixel(draft, null) ? <StatusPill tone="muted">Buyer&apos;s page pixel</StatusPill> : <StatusPill tone="warn">Nothing</StatusPill>}
+                </TableCell>
+              </TableRow>
             </TableBody>
           </Table>
         </div>

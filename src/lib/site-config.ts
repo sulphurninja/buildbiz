@@ -52,6 +52,8 @@ export type SiteConfig = {
   thankYou: {
     heading: string;
     message: string;
+    /** Meta Pixel ID for the thank-you page. Empty = the pixel of the landing page the buyer came from. */
+    pixelId: string;
     /** Vimeo link shown on the thank-you page. Empty = no video. */
     videoUrl: string;
     whatsappGroups: WhatsAppGroup[];
@@ -124,6 +126,7 @@ export const defaultConfig: SiteConfig = {
   thankYou: {
     heading: "You're in! Your seat is confirmed 🎉",
     message: "Payment received. Join the WhatsApp group now — the Zoom link, reminders and bonuses are shared only there.",
+    pixelId: "",
     videoUrl: "",
     whatsappGroups: [{ label: "Join the workshop WhatsApp group", url: "" }],
     supportWhatsapp: "",
@@ -200,6 +203,7 @@ export function normalizeConfig(input: unknown): SiteConfig {
     thankYou: {
       heading: str(t.heading, d.thankYou.heading, 160) || d.thankYou.heading,
       message: str(t.message, d.thankYou.message, 600),
+      pixelId: str(t.pixelId, "", 32).replace(/\D/g, ""),
       videoUrl: httpUrl(str(t.videoUrl, "", 300)),
       whatsappGroups: groups,
       supportWhatsapp: str(t.supportWhatsapp, "", 20).replace(/\D/g, ""),
@@ -216,6 +220,13 @@ function httpUrl(v: string) {
 }
 
 export const pixelFor = (cfg: SiteConfig, page: PageKey) => cfg.pages[page].pixelId || cfg.tracking.defaultPixelId;
+/**
+ * The pixel the thank-you page reports to: its own if set, else the pixel of the landing page
+ * the buyer came from, else the default, else any page's pixel, so a sale is never left unreported.
+ */
+export function thankYouPixel(cfg: SiteConfig, cameFrom: PageKey | null) {
+  return cfg.thankYou.pixelId || (cameFrom ? pixelFor(cfg, cameFrom) : "") || cfg.tracking.defaultPixelId || PAGE_KEYS.map((k) => cfg.pages[k].pixelId).find(Boolean) || "";
+}
 export const paymentUrlFor = (cfg: SiteConfig, page: PageKey) => cfg.pages[page].paymentUrl || cfg.payment.url || DEFAULT_PAYMENT_URL;
 
 /**

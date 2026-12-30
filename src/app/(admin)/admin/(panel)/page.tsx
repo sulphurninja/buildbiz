@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Empty, PageHeader, Panel, StatCard, inr, when } from "@/components/admin/kit";
 import { useAdmin } from "@/components/admin/shell";
 import { campaignOf, sourceOf, useEvents } from "@/components/admin/use-events";
-import { PAGE_KEYS, pixelFor } from "@/lib/site-config";
+import { PAGE_KEYS, pixelFor, thankYouPixel } from "@/lib/site-config";
 
 const DAYS = 14;
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -45,7 +45,7 @@ export default function Dashboard() {
   const daysToGo = Math.ceil((start.getTime() - now) / 864e5);
   const checklist = [
     { done: storage.driver === "mongodb", label: "Database connected", href: "/admin/settings" },
-    { done: PAGE_KEYS.every((k) => pixelFor(saved, k)), label: "Meta Pixel on every page", href: "/admin/tracking" },
+    { done: PAGE_KEYS.every((k) => pixelFor(saved, k)) && Boolean(thankYouPixel(saved, null)), label: "Meta Pixel on every page", href: "/admin/tracking" },
     { done: saved.thankYou.whatsappGroups.some((g) => g.url), label: "WhatsApp group link added", href: "/admin/thank-you" },
     { done: daysToGo > 0, label: daysToGo > 0 ? `Workshop date is ${daysToGo} day${daysToGo === 1 ? "" : "s"} away` : "Workshop date has passed: set the next one", href: "/admin/workshop" },
   ];

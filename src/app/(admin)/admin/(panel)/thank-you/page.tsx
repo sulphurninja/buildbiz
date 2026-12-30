@@ -7,10 +7,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, PageHeader, Section } from "@/components/admin/kit";
 import { useAdmin } from "@/components/admin/shell";
 import { VideoField } from "@/components/admin/video-field";
+import { thankYouPixel } from "@/lib/site-config";
 
 export default function ThankYouSettings() {
   const { draft, update } = useAdmin();
   const t = draft.thankYou;
+  const effective = thankYouPixel(draft, null);
 
   return (
     <>
@@ -53,6 +55,16 @@ export default function ThankYouSettings() {
             <Textarea id="ty-message" rows={3} value={t.message} onChange={(e) => update((d) => void (d.thankYou.message = e.target.value))} />
           </Field>
         </div>
+      </Section>
+
+      <Section title="Meta Pixel" description="The Purchase event is sent from this page after a payment.">
+        <Field
+          label="Pixel ID for the thank-you page"
+          htmlFor="ty-pixel"
+          hint={t.pixelId ? "Every purchase reports to this pixel." : effective ? `Blank: each purchase reports to the pixel of the landing page the buyer came from. Opened directly, it uses ${effective}.` : "No pixel is set anywhere yet, so purchases aren't reported to Meta."}
+        >
+          <Input id="ty-pixel" inputMode="numeric" placeholder="Use the landing page's pixel" className="tabular max-w-sm font-mono" value={t.pixelId} onChange={(e) => update((d) => void (d.thankYou.pixelId = e.target.value.replace(/\D/g, "")))} />
+        </Field>
       </Section>
 
       <Section title="Video" description="A short welcome video shown above the Join button.">
