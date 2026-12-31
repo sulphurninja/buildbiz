@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     email: "",
     phone: "",
     amount: null,
-    status: type === "purchase" ? "reported" : "",
+    status: type === "purchase" ? (paymentId ? "reported" : "no payment id") : "",
     utm: utm(body.utm),
     firstTouch: utm(body.firstTouch),
     landingUrl: s(body.landingUrl, 400),

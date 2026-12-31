@@ -72,10 +72,10 @@ export function ThankYou({ config }: { config: SiteConfig }) {
     });
     const pid = params.razorpay_payment_id || params.payment_id || "";
     setPaymentId(pid);
-    if (!pid) return;
 
-    // Record each payment once, even if the page is refreshed.
-    const seenKey = `bb_purchase_${pid}`;
+    // Razorpay does not always add the payment id to the link. Reaching this page still means a
+    // payment, so the purchase is counted either way: once per payment id, or once a day per browser.
+    const seenKey = pid ? `bb_purchase_${pid}` : `bb_purchase_day_${new Date().toISOString().slice(0, 10)}`;
     try {
       if (localStorage.getItem(seenKey)) return;
       localStorage.setItem(seenKey, "1");
@@ -84,7 +84,7 @@ export function ThankYou({ config }: { config: SiteConfig }) {
     }
     track({ type: "purchase", page: attr.page, paymentId: pid, sessionId: attr.sessionId, utm: attr.utm, firstTouch: attr.firstTouch, landingUrl: attr.landingUrl, referrer: attr.referrer, params });
     // The pixel script loads in MetaPixel's effect; give it a moment so Purchase follows PageView.
-    window.setTimeout(() => pixelTrack("Purchase", { value: config.event.price, currency: "INR", content_name: config.event.title }, { eventID: pid }), 600);
+    window.setTimeout(() => pixelTrack("Purchase", { value: config.event.price, currency: "INR", content_name: config.event.title }, pid ? { eventID: pid } : {}), 600);
   }, [config]);
 
   const mainGroup = groups[0];
