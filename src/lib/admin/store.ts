@@ -155,6 +155,37 @@ export async function saveEvent(e: TrackedEvent) {
   await writeFile("events.json", all.slice(0, 20000));
 }
 
+/** What each source knows best: Razorpay has the buyer and the amount, the browser has the ad campaign. */
+const BUYER = ["name", "email", "phone", "amount", "status"] as const;
+const VISIT = ["page", "sessionId", "utm", "firstTouch", "landingUrl", "referrer", "userAgent", "params"] as const;
+
+/**
+ * Records a purchase, or fills in an existing one. Razorpay's webhook and the thank-you page can
+ * both report the same payment, in either order: one record, with the buyer from Razorpay and the
+ * campaign from the browser. Returns true when this call created the record.
+ */
+export async function savePurchase(e: TrackedEvent, from: "browser" | "razorpay"): Promise<boolean> {
+  const mine: readonly (keyof TrackedEvent)[] = from === "razorpay" ? BUYER : e.email || e.phone ? [...VISIT, ...BUYER] : VISIT;
+  const set = Object.fromEntries(mine.map((k) => [k, e[k]]));
+  const rest = Object.fromEntries(Object.entries(e).filter(([k]) => !(mine as readonly string[]).includes(k)));
+  if (useMongo) {
+    const { Event } = await db();
+    try {
+      const r = await Event.updateOne({ type: "purchase", paymentId: e.paymentId }, { $set: set, $setOnInsert: rest }, { upsert: true });
+      return r.upsertedCount > 0;
+    } catch (err) {
+      if ((err as { code?: number }).code === 11000) return false; // both arrived at the same moment
+      throw err;
+    }
+  }
+  const all = await readFile<TrackedEvent[]>("events.json", []);
+  const found = all.find((x) => x.type === "purchase" && x.paymentId === e.paymentId);
+  if (found) Object.assign(found, set);
+  else all.unshift(e);
+  await writeFile("events.json", all.slice(0, 20000));
+  return !found;
+}
+
 export async function listEvents(limit = 5000): Promise<TrackedEvent[]> {
   if (useMongo) {
     const { Event } = await db();

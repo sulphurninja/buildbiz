@@ -33,7 +33,7 @@ type AdminState = {
   saved: SiteConfig;
   draft: SiteConfig;
   storage: Storage;
-  integrations: { razorpay: boolean };
+  integrations: { razorpay: boolean; webhook?: boolean; capi?: boolean };
   dirty: boolean;
   saving: boolean;
   /** Change the draft. Nothing goes live until save(). */
@@ -76,7 +76,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [saved, setSaved] = React.useState<SiteConfig | null>(null);
   const [draft, setDraft] = React.useState<SiteConfig | null>(null);
   const [storage, setStorage] = React.useState<Storage>({ driver: "none", ready: false, note: "" });
-  const [integrations, setIntegrations] = React.useState({ razorpay: false });
+  const [integrations, setIntegrations] = React.useState<{ razorpay: boolean; webhook?: boolean; capi?: boolean }>({ razorpay: false });
   const [saving, setSaving] = React.useState(false);
   const [loadError, setLoadError] = React.useState("");
 
@@ -86,7 +86,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       const r = await fetch("/api/admin/config", { cache: "no-store" }).catch(() => null);
       if (!alive) return;
       if (r?.status === 401) return router.replace("/admin/login");
-      const j = (await r?.json().catch(() => null)) as { config?: SiteConfig; storage?: Storage; integrations?: { razorpay: boolean }; error?: string } | null;
+      const j = (await r?.json().catch(() => null)) as { config?: SiteConfig; storage?: Storage; integrations?: { razorpay: boolean; webhook?: boolean; capi?: boolean }; error?: string } | null;
       if (!r?.ok || !j?.config) return setLoadError(j?.error ?? "Could not load settings.");
       setSaved(j.config);
       setDraft(structuredClone(j.config));

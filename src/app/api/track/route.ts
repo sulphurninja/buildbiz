@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { saveEvent, type TrackedEvent } from "@/lib/admin/store";
+import { saveEvent, savePurchase, type TrackedEvent } from "@/lib/admin/store";
 
 const s = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "fbclid", "gclid"];
@@ -74,7 +74,8 @@ export async function POST(req: Request) {
   }
 
   try {
-    await saveEvent(event);
+    if (type === "purchase" && paymentId) await savePurchase(event, "browser");
+    else await saveEvent(event);
   } catch (e) {
     console.error("[track] save failed", e);
     return NextResponse.json({ ok: false }, { status: 202 });

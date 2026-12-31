@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CalendarDays, CalendarPlus, Check, Clock, MonitorPlay } from "lucide-react";
+import { ArrowRight, BellRing, CalendarDays, CalendarPlus, Check, Clock, Gift, Link2, MonitorPlay } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Logo } from "@/components/funnel/logo";
 import { VimeoVideo } from "@/components/funnel/vimeo-video";
 import { SocialLinks } from "@/components/funnel/social-links";
@@ -37,12 +38,24 @@ function calendarUrl(config: SiteConfig) {
   return `https://calendar.google.com/calendar/render?${q}`;
 }
 
+// Fixed values (not random), so the server and the browser render the same thing.
+const CONFETTI_COLORS = ["#25d366", "#e0a23a", "#f2c66d", "#0a9a6c", "#f08a5d", "#7a2e3a"];
+const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
+  left: (i * 37 + 11) % 100,
+  size: 6 + (i % 4) * 2,
+  color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+  time: 2.4 + (i % 5) * 0.35,
+  delay: (i % 7) * 0.09,
+  drift: ((i % 9) - 4) * 22,
+}));
+
 export function ThankYou({ config }: { config: SiteConfig }) {
   // Workshop details in place before the copy below is filled in.
   applyConfig(config);
   // Decided in the browser: the pixel of the landing page this buyer came from, else the default.
   const [pixelId, setPixelId] = React.useState<string | null>(null);
   const [paymentId, setPaymentId] = React.useState("");
+  const [joined, setJoined] = React.useState(false);
   const groups = config.thankYou.whatsappGroups.filter((g) => g.url);
   const cal = calendarUrl(config);
 
@@ -74,10 +87,33 @@ export function ThankYou({ config }: { config: SiteConfig }) {
     window.setTimeout(() => pixelTrack("Purchase", { value: config.event.price, currency: "INR", content_name: config.event.title }, { eventID: pid }), 600);
   }, [config]);
 
+  const mainGroup = groups[0];
+  const joinClick = () => {
+    pixelTrack("Lead", { content_name: "WhatsApp group join" });
+    setJoined(true);
+    try {
+      localStorage.setItem("bb_wa_joined", "1");
+    } catch {
+      /* not essential */
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-wine px-5 py-10 text-cream sm:py-16">
+    <div className={cn("relative min-h-screen overflow-hidden bg-wine px-4 pt-8 text-cream sm:px-5 sm:pt-12", mainGroup && !joined ? "pb-28 sm:pb-16" : "pb-12 sm:pb-16")}>
       {pixelId && <MetaPixel pixelId={pixelId} />}
-      <div className="mx-auto max-w-xl">
+
+      {/* Confetti: once, on arrival */}
+      <div className="pointer-events-none fixed inset-0 z-30 overflow-hidden" aria-hidden>
+        {CONFETTI.map((c, i) => (
+          <span
+            key={i}
+            className="bb-confetti absolute top-0 block rounded-[2px]"
+            style={{ left: `${c.left}%`, width: c.size, height: c.size * 1.6, background: c.color, animation: `bb-confetti ${c.time}s cubic-bezier(0.2,0.6,0.4,1) ${c.delay}s both`, ["--drift" as string]: `${c.drift}px` }}
+          />
+        ))}
+      </div>
+
+      <div className="relative mx-auto max-w-xl">
         <Link href="/workshop" className="mx-auto flex w-fit items-center gap-2.5" aria-label="BuildBiz AI">
           <Logo className="size-9" />
           <span className="font-display text-[18px] font-bold">
@@ -85,37 +121,97 @@ export function ThankYou({ config }: { config: SiteConfig }) {
           </span>
         </Link>
 
-        <div className="mt-8 rounded-[28px] border border-line bg-wine-2 p-6 text-center shadow-[0_30px_80px_-40px_rgba(60,30,20,0.35)] sm:p-9">
-          <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-mint/12 ring-8 ring-mint/8 animate-rise">
-            <span className="flex size-10 items-center justify-center rounded-full bg-mint text-white">
-              <Check className="size-6" strokeWidth={3} />
+        {/* Where the buyer is: paid, one step left */}
+        <ol className="mx-auto mt-7 flex max-w-md items-center text-[11.5px] font-semibold sm:text-[12.5px]">
+          <li className="flex items-center gap-1.5 text-mint">
+            <span className="flex size-6 items-center justify-center rounded-full bg-mint text-white">
+              <Check className="size-3.5" strokeWidth={3.5} />
             </span>
-          </div>
-          <h1 className="mt-6 font-display text-[28px] font-bold leading-tight text-balance sm:text-[34px]">{config.thankYou.heading}</h1>
+            Payment done
+          </li>
+          <li className="mx-2 h-px flex-1 bg-mint/50" aria-hidden />
+          <li className={cn("flex items-center gap-1.5", joined ? "text-mint" : "text-cream")}>
+            <span className={cn("flex size-6 items-center justify-center rounded-full text-white", joined ? "bg-mint" : "bg-[#25d366] ring-4 ring-[#25d366]/25")}>
+              {joined ? <Check className="size-3.5" strokeWidth={3.5} /> : <WhatsAppIcon className="size-3.5" />}
+            </span>
+            Join the group
+          </li>
+          <li className="mx-2 h-px flex-1 bg-line" aria-hidden />
+          <li className="flex items-center gap-1.5 text-cream/45">
+            <span className="flex size-6 items-center justify-center rounded-full border border-line text-[11px]">3</span>
+            Attend live
+          </li>
+        </ol>
+
+        <div className="mt-7 text-center animate-rise">
+          <h1 className="font-display text-[30px] font-bold leading-[1.12] text-balance sm:text-[40px]">{config.thankYou.heading}</h1>
           <p className="mx-auto mt-3 max-w-md text-[15.5px] leading-relaxed text-cream/70">{t(config.thankYou.message)}</p>
+        </div>
 
-          <VimeoVideo url={config.thankYou.videoUrl} title="A message before the workshop" className="mt-7 rounded-2xl border border-line" />
+        {/* The one thing to do on this page */}
+        {mainGroup && (
+          <section className="relative mt-7 overflow-hidden rounded-[28px] bg-[linear-gradient(155deg,#0b5d4c_0%,#087a5f_48%,#0a9a6c_100%)] p-6 text-center text-white shadow-[0_34px_70px_-30px_rgba(8,122,95,0.75)] sm:p-9">
+            <WhatsAppIcon className="pointer-events-none absolute -right-10 -top-10 size-52 text-white/[0.07]" />
+            <WhatsAppIcon className="pointer-events-none absolute -bottom-14 -left-12 size-44 text-white/[0.05]" />
 
-          {groups.length > 0 && (
-            <div className="mt-7 flex flex-col gap-3">
-              {groups.map((g) => (
-                <a
-                  key={g.url}
-                  href={g.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => pixelTrack("Lead", { content_name: "WhatsApp group join" })}
-                  className="group inline-flex h-14 items-center justify-center gap-3 rounded-full bg-[#25d366] px-6 text-[15.5px] font-bold text-[#06301a] shadow-[0_14px_30px_-12px_rgba(37,211,102,0.8)] transition-transform hover:-translate-y-0.5"
-                >
-                  <WhatsAppIcon className="size-6" />
-                  {g.label || "Join the WhatsApp group"}
+            <div className="relative">
+              <div className="relative mx-auto flex size-[88px] items-center justify-center">
+                {!joined && <span className="absolute inset-0 animate-ping rounded-full bg-[#25d366]/45 [animation-duration:1.8s]" aria-hidden />}
+                <span className="relative flex size-[88px] items-center justify-center rounded-full bg-[#25d366] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.5)] ring-4 ring-white/25">
+                  <WhatsAppIcon className="size-12 text-white" />
+                </span>
+              </div>
+
+              <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/14 px-3.5 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.14em] ring-1 ring-inset ring-white/20">
+                <span className="size-1.5 rounded-full bg-[#7dffb0]" /> {joined ? "Almost there" : "Last step · takes 5 seconds"}
+              </p>
+              <h2 className="mt-3.5 font-display text-[26px] font-bold leading-tight text-balance sm:text-[32px]">{joined ? "Tap Join inside WhatsApp" : "Join the WhatsApp group now"}</h2>
+              <p className="mx-auto mt-2.5 max-w-sm text-[15px] leading-relaxed text-white/85">
+                {joined ? "WhatsApp is opening. Tap Join group there to finish. Didn't open? Use the button again." : `Your ${config.event.platform} joining link is sent only in this group. No group, no link.`}
+              </p>
+
+              <a
+                href={mainGroup.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={joinClick}
+                className={cn(
+                  "group relative mt-6 flex h-[68px] w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-white px-5 text-[17px] font-extrabold text-[#075e54] transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:text-[19px]",
+                  !joined && "bb-glow [animation:bb-glow_1.9s_ease-out_infinite]",
+                )}
+              >
+                {!joined && <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 animate-shine bg-[linear-gradient(90deg,transparent,rgba(37,211,102,0.28),transparent)]" aria-hidden />}
+                <WhatsAppIcon className="relative size-7 shrink-0 text-[#25d366]" />
+                <span className="relative">{mainGroup.label || "Join the WhatsApp group"}</span>
+                <ArrowRight className={cn("relative size-5 shrink-0", !joined && "bb-nudge [animation:bb-nudge_1.1s_ease-in-out_infinite]")} strokeWidth={2.75} />
+              </a>
+
+              {groups.slice(1).map((g) => (
+                <a key={g.url} href={g.url} target="_blank" rel="noopener noreferrer" onClick={joinClick} className="mt-3 flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-white/12 px-5 text-[15px] font-bold ring-1 ring-inset ring-white/25 transition-colors hover:bg-white/20">
+                  <WhatsAppIcon className="size-5" /> {g.label || "Join the WhatsApp group"}
                 </a>
               ))}
-              <p className="text-[12.5px] text-cream/50">The Zoom link and reminders are shared only in this group.</p>
-            </div>
-          )}
 
-          <dl className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-line bg-line text-left sm:grid-cols-3">
+              <ul className="mt-6 grid grid-cols-3 gap-2 text-[12px] font-semibold leading-tight sm:text-[13px]">
+                {[
+                  { icon: Link2, label: `${config.event.platform} link` },
+                  { icon: BellRing, label: "Reminders" },
+                  { icon: Gift, label: "Bonuses" },
+                ].map((b) => (
+                  <li key={b.label} className="flex flex-col items-center gap-1.5 rounded-xl bg-white/10 px-2 py-3 ring-1 ring-inset ring-white/12">
+                    <b.icon className="size-[18px] text-[#9bffc4]" /> {b.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
+        <VimeoVideo url={config.thankYou.videoUrl} title="A message before the workshop" className="mt-6 rounded-[22px] border border-line shadow-[0_24px_60px_-36px_rgba(60,30,20,0.45)]" />
+
+        <div className="mt-6 rounded-[22px] border border-line bg-wine-2 p-5 sm:p-6">
+          <h2 className="font-display text-[17px] font-bold">Your workshop</h2>
+          <dl className="mt-4 grid gap-px overflow-hidden rounded-2xl border border-line bg-line text-left sm:grid-cols-3">
             {[
               { icon: CalendarDays, label: "Date", value: `${config.event.dateLabel}` },
               { icon: Clock, label: "Time", value: config.event.timeLabel },
@@ -129,7 +225,6 @@ export function ThankYou({ config }: { config: SiteConfig }) {
               </div>
             ))}
           </dl>
-
           {cal && (
             <a href={cal} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex h-11 items-center gap-2 rounded-full border border-gold/40 px-5 text-[13.5px] font-semibold text-cream transition-colors hover:bg-gold/10">
               <CalendarPlus className="size-4 text-gold" /> Add to Google Calendar
@@ -138,7 +233,7 @@ export function ThankYou({ config }: { config: SiteConfig }) {
         </div>
 
         {config.thankYou.steps.length > 0 && (
-          <div className="mt-6 rounded-[22px] border border-line bg-wine-2 p-6">
+          <div className="mt-6 rounded-[22px] border border-line bg-wine-2 p-5 sm:p-6">
             <h2 className="font-display text-[17px] font-bold">What to do next</h2>
             <ol className="mt-4 space-y-3">
               {config.thankYou.steps.map((step, i) => (
@@ -175,6 +270,16 @@ export function ThankYou({ config }: { config: SiteConfig }) {
           )}
         </p>
       </div>
+
+      {/* Phones: the join button stays in reach while they scroll, until they tap it */}
+      {mainGroup && !joined && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-wine-2/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:hidden">
+          <a href={mainGroup.url} target="_blank" rel="noopener noreferrer" onClick={joinClick} className="flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-[#25d366] text-[16px] font-extrabold text-white shadow-[0_14px_30px_-12px_rgba(37,211,102,0.9)]">
+            <WhatsAppIcon className="size-6" /> Join the WhatsApp group
+            <ArrowRight className="size-5" strokeWidth={2.75} />
+          </a>
+        </div>
+      )}
     </div>
   );
 }

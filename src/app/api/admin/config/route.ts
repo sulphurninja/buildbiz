@@ -14,7 +14,11 @@ export async function GET() {
     return NextResponse.json({
       config: await readSiteConfigFresh(),
       storage: storageInfo(),
-      integrations: { razorpay: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) },
+      integrations: {
+        razorpay: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+        webhook: Boolean(process.env.RAZORPAY_WEBHOOK_SECRET),
+        capi: Boolean(process.env.META_CAPI_TOKEN),
+      },
     });
   } catch (e) {
     return NextResponse.json({ error: String((e as Error).message) }, { status: 502 });

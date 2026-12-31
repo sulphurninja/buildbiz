@@ -15,6 +15,8 @@ export default function Settings() {
     ["MONGODB_URI", "Your MongoDB connection string.", storage.driver === "mongodb"],
     ["RAZORPAY_KEY_ID", "Optional. Adds buyer details to each lead.", integrations.razorpay],
     ["RAZORPAY_KEY_SECRET", "Optional. Goes with the key ID.", integrations.razorpay],
+    ["RAZORPAY_WEBHOOK_SECRET", "Records every payment, even when the buyer never returns to the site.", Boolean(integrations.webhook)],
+    ["META_CAPI_TOKEN", "Reports each payment to Meta from the server (Conversions API).", Boolean(integrations.capi)],
   ];
 
   return (
